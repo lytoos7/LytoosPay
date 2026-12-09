@@ -6,27 +6,40 @@ rules_version = '2';
 // PRINSIP: saldo pengguna TIDAK PERNAH bisa ditulis dari klien.
 // Satu-satunya penulis saldo adalah Cloud Function `digiflazzBridge`
 // (Admin SDK melewati rules ini) saat:
-//   - order dibuat        -> saldo dipotong sebesar harga jual,
-//   - provider menyatakan -> saldo dikembalikan (refund),
+//   - order / bayarTagihan -> saldo dipotong sebesar harga jual / total tagihan,
+//   - provider menyatakan  -> saldo dikembalikan (refund),
 //     transaksi Gagal
-//   - admin menyetujui    -> saldo bertambah sebesar nominal deposit.
+//   - admin menyetujui     -> saldo bertambah sebesar nominal deposit.
 //     deposit (approveDeposit)
+//
+// PIN transaksi TIDAK lagi disimpan di dokumen users. Hash PIN (scrypt)
+// hidup di koleksi userSecrets/{uid} yang hanya bisa diakses Admin SDK —
+// klien tidak dapat membaca maupun menimpanya.
 //
 // Koleksi:
 //   products/{sku}    katalog; baca: pengguna login; tulis: admin.
 //   config/app        markup harga + info pembayaran; baca: pengguna login;
 //                     tulis: admin.
+//   config/public     { waAdmin, providerLive } ringkasan AMAN untuk publik
+//                     (tombol WA landing & status demo); baca: siapa pun;
+//                     tulis: admin. JANGAN taruh rahasia di sini.
 //   config/provider   kredensial Digiflazz; baca & tulis: HANYA admin.
-//                     (Cloud Function membacanya lewat Admin SDK.)
+//                     (Cloud Function membacanya lewat Admin SDK. Nilai
+//                     apiKey/webhookSecret tidak pernah dibaca-balik ke
+//                     formulir klien — Panel Admin hanya menampilkan status
+//                     "sudah diatur" dan menulis pengganti bila diisi.)
 //   config/admin      { uids: [...] } daftar UID admin; get: hanya bila UID
 //                     pemanggil ada di daftar; tulis: admin.
-//   users/{uid}       profil + saldo + pinHash; pemilik boleh membaca dan
-//                     mengubah field PROFIL saja (saldo dikunci rules);
+//   users/{uid}       profil + saldo; pemilik boleh membaca dan mengubah
+//                     field PROFIL saja (saldo dikunci rules);
 //                     admin boleh membaca semua.
+//   userSecrets/{uid} hash PIN; klien: TIDAK ada akses sama sekali.
 //   deposits/{id}     permintaan top up; dibuat pemiliknya berstatus
-//                     'pending'; status hanya berubah oleh Cloud Function
-//                     saat admin approve/reject (klien admin pun tidak bisa
-//                     menulis status secara langsung).
+//                     'pending' dengan ID dokumen berformat aman; status
+//                     hanya berubah oleh Cloud Function saat admin
+//                     approve/reject (klien admin pun tidak bisa menulis
+//                     status secara langsung).
+//   inquiries/{id}    hasil cek tagihan pascabayar; hanya Cloud Function.
 //   transactions/{id} dibuat & diubah HANYA oleh Cloud Function;
 //                     klien hanya membaca miliknya (admin: semua).
 // ============================================================================
@@ -55,6 +68,12 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // ---- Ringkasan publik (WA admin + status live) — tanpa rahasia ----
+    match /config/public {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     // ---- Kredensial provider: rahasia, khusus admin ----
     match /config/provider {
       allow read, write: if isAdmin();
@@ -72,27 +91,41 @@ service cloud.firestore {
     // ---- Akun pengguna ----
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
-      // Akun baru hanya boleh lahir dengan saldo 0.
+      // Akun baru hanya boleh lahir dengan saldo 0 dan TANPA pinHash
+      // (PIN hanya dibuat lewat Cloud Function ke userSecrets).
       allow create: if signedIn() && request.auth.uid == uid
-        && (!('saldo' in request.resource.data) || request.resource.data.saldo == 0);
+        && (!('saldo' in request.resource.data) || request.resource.data.saldo == 0)
+        && !('pinHash' in request.resource.data);
       // Pemilik hanya boleh mengubah field profil; saldo dikunci:
       // nilai saldo sesudah tulis harus sama persis dengan sebelumnya.
+      // 'pinHash' SENGAJA tidak ada di daftar — PIN dikelola server.
       allow update: if signedIn() && request.auth.uid == uid
         && request.resource.data.get('saldo', 0) == resource.data.get('saldo', 0)
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['nama', 'username', 'gender', 'alamat', 'pinHash', 'fotoUrl']);
+             .hasOnly(['nama', 'username', 'gender', 'alamat', 'fotoUrl']);
       allow delete: if false;
+    }
+
+    // ---- Rahasia pengguna (hash PIN): hanya Admin SDK / Cloud Function ----
+    match /userSecrets/{uid} {
+      allow read, write: if false;
     }
 
     // ---- Permintaan deposit / top up ----
     match /deposits/{docId} {
       allow read: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
       allow create: if signedIn()
+        && docId.matches('^[A-Za-z0-9_-]{8,40}$')
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.status == 'pending'
         && request.resource.data.nominal is number
         && request.resource.data.nominal >= 10000
         && request.resource.data.nominal <= 10000000
+        && request.resource.data.nama is string
+        && request.resource.data.metode is string
+        && request.resource.data.catatan is string
+        && request.resource.data.sudahBayar is bool
+        && request.resource.data.dibuatPada == request.time
         && request.resource.data.keys().hasOnly(['uid', 'nama', 'nominal', 'metode', 'catatan', 'sudahBayar', 'status', 'dibuatPada']);
       // Pemilik hanya boleh menandai "sudah bayar" / mengubah catatan pada
       // depositnya yang masih pending. Perubahan status (approved/rejected)
@@ -106,6 +139,11 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['sudahBayar', 'catatan']);
       allow delete: if isAdmin();
+    }
+
+    // ---- Hasil cek tagihan pascabayar: hanya Cloud Function ----
+    match /inquiries/{docId} {
+      allow read, write: if false;
     }
 
     // ---- Transaksi PPOB: hanya Cloud Function yang menulis ----

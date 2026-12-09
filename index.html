@@ -622,7 +622,7 @@
 
         <div id="psec-setting" class="p-section">
             <div class="section-title" style="margin: 0 0 10px 0;">Keamanan &amp; Akses</div>
-            <div class="form-group"><label>PIN Transaksi (6 Digit)</label><input type="password" id="df-pin" placeholder="Buat / ganti PIN..." maxlength="6" inputmode="numeric" autocomplete="new-password"><div class="petunjuk" id="df-pin-status">PIN dipakai untuk mengonfirmasi setiap pembelian. Tersimpan sebagai hash (bukan teks asli) di server.</div></div>
+            <div class="form-group"><label>PIN Transaksi (6 Digit)</label><input type="password" id="df-pin" placeholder="Buat / ganti PIN..." maxlength="6" inputmode="numeric" autocomplete="new-password"><div class="petunjuk" id="df-pin-status">PIN dipakai untuk mengonfirmasi setiap pembelian. Tersimpan sebagai hash kriptografis kuat (scrypt) di server — tidak bisa dibaca dari aplikasi.</div></div>
             <button class="auth-btn" style="background:var(--primary); color:white;" onclick="simpanPinDariPengaturan()">Simpan PIN</button>
             <div class="section-title" style="margin: 25px 0 10px 0;">Aplikasi</div>
             <button class="auth-btn" style="background: white; color: var(--text-dark); border-color: var(--border-color);" onclick="pasangAplikasi()"><i class="fa-solid fa-mobile-screen-button" style="color:var(--primary);"></i> Pasang Aplikasi di Layar Utama</button>
@@ -723,8 +723,8 @@
             <div class="section-title" style="margin:26px 0 10px 0;">Provider Digiflazz</div>
             <div class="form-group"><label>Mode</label><select id="adm-prov-mode"><option value="demo">Demo (simulasi, tanpa provider)</option><option value="live">Live (Digiflazz sungguhan)</option></select></div>
             <div class="form-group"><label>Username Digiflazz</label><input type="text" id="adm-prov-user" placeholder="Username akun Digiflazz" autocomplete="off"></div>
-            <div class="form-group"><label>API Key (Production)</label><input type="password" id="adm-prov-key" placeholder="API key production Digiflazz" autocomplete="off"><div class="petunjuk">Tersimpan di dokumen config/provider yang hanya bisa dibaca admin. Jangan bagikan ke siapa pun.</div></div>
-            <div class="form-group"><label>Webhook Secret (opsional)</label><input type="password" id="adm-prov-secret" placeholder="Secret webhook dari panel Digiflazz" autocomplete="off"><div class="petunjuk">Untuk verifikasi callback status. URL webhook: https://us-central1-lytoospay-66a22.cloudfunctions.net/digiflazzWebhook</div></div>
+            <div class="form-group"><label>API Key (Production)</label><input type="password" id="adm-prov-key" placeholder="API key production Digiflazz" autocomplete="off"><div class="petunjuk" id="adm-prov-key-status">Tersimpan terenkripsi-akses di config/provider (khusus admin). Nilai TIDAK pernah ditampilkan kembali — kolom ini hanya untuk menulis/mengganti. Jangan bagikan ke siapa pun.</div></div>
+            <div class="form-group"><label>Webhook Secret (opsional)</label><input type="password" id="adm-prov-secret" placeholder="Secret webhook dari panel Digiflazz" autocomplete="off"><div class="petunjuk" id="adm-prov-secret-status">Sama seperti API key: hanya bisa ditulis, tidak ditampilkan kembali. URL webhook ada di functions/README.md repo ini (sesuaikan dengan project ID Firebase kamu).</div></div>
             <button class="lp-btn-primary" style="margin-top:0;" onclick="simpanProvider()">Simpan Provider</button>
 
             <div class="section-title" style="margin:26px 0 10px 0;">Daftar Admin</div>
@@ -849,7 +849,7 @@
         <div class="teks-body">
             <div class="diperbarui">Terakhir diperbarui: 9 Desember 2026</div>
             <h4>Data yang Kami Simpan</h4>
-            <ul><li><b>Data akun:</b> nama, alamat email, nomor HP, dan foto profil dari penyedia login (Google/Facebook) atau nomor HP yang kamu daftarkan.</li><li><b>Data transaksi:</b> produk yang dibeli, nomor/ID tujuan, nominal, status, dan nomor seri (SN) — diperlukan sebagai bukti transaksi dan untuk menangani kendala.</li><li><b>Data deposit:</b> nominal, metode pembayaran, dan catatan yang kamu tulis saat meminta top up.</li><li><b>PIN transaksi:</b> disimpan hanya sebagai hash kriptografis (SHA-256) — PIN aslimu tidak pernah disimpan dan tidak dapat dilihat siapa pun.</li></ul>
+            <ul><li><b>Data akun:</b> nama, alamat email, nomor HP, dan foto profil dari penyedia login (Google/Facebook) atau nomor HP yang kamu daftarkan.</li><li><b>Data transaksi:</b> produk yang dibeli, nomor/ID tujuan, nominal, status, dan nomor seri (SN) — diperlukan sebagai bukti transaksi dan untuk menangani kendala.</li><li><b>Data deposit:</b> nominal, metode pembayaran, dan catatan yang kamu tulis saat meminta top up.</li><li><b>PIN transaksi:</b> disimpan hanya sebagai hash kriptografis kuat (scrypt) di server khusus yang tidak dapat diakses dari aplikasi — PIN aslimu tidak pernah disimpan dan tidak dapat dilihat siapa pun, termasuk admin.</li></ul>
             <h4>Penggunaan Data</h4>
             <p>Data dipakai semata untuk menjalankan layanan: memproses transaksi ke provider, memverifikasi deposit, menampilkan riwayat, dan menangani bantuan. Nomor tujuan diteruskan ke provider (mis. Digiflazz dan operator) sebatas kebutuhan pemrosesan pesanan.</p>
             <h4>Penyimpanan &amp; Keamanan</h4>
@@ -889,17 +889,11 @@
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-functions.js"></script>
 
+<!-- Konfigurasi Firebase terpisah di app-config.js — pembeli mengganti nilainya
+     dengan proyek Firebase sendiri (lihat README, "Panduan instalasi pembeli"). -->
+<script src="app-config.js"></script>
 <script>
-  // PENGATURAN FIREBASE (Jangan Diubah)
-  var firebaseConfig = {
-    apiKey: "AIzaSyD5OAu-ytGL26g1iHrBfNqY8mm2zB2Sphg",
-    authDomain: "lytoospay-66a22.firebaseapp.com",
-    projectId: "lytoospay-66a22",
-    storageBucket: "lytoospay-66a22.firebasestorage.app",
-    messagingSenderId: "143149599518",
-    appId: "1:143149599518:web:828b8dcf8a1a77cd75970f"
-  };
-  if (!firebase.apps.length) { firebase.initializeApp(firebaseConfig); }
+  if (!firebase.apps.length) { firebase.initializeApp(window.LP_FIREBASE_CONFIG); }
   const db = firebase.firestore();
   const auth = firebase.auth();
   const bridge = firebase.functions().httpsCallable('digiflazzBridge');
@@ -952,7 +946,8 @@ function deteksiOperator(nomor) {
   }
   return null;
 }
-const LP_KATEGORI_HP = ["pulsa", "internet", "telpon", "sms", "ewallet", "masa_aktif", "info_kartu", "voucher", "perdana"];
+const LP_KATEGORI_HP = ["pulsa", "internet", "telpon", "sms", "masa_aktif", "info_kartu", "perdana"];
+const LP_KATEGORI_HP_ATAU_ID = ["ewallet", "voucher"];
 function validasiNomorTujuan(nomor, kategori) {
   const mentah = String(nomor == null ? "" : nomor).trim();
   if (!mentah) return { ok: false, pesan: "Nomor / ID tujuan wajib diisi.", nomor: "" };
@@ -962,6 +957,15 @@ function validasiNomorTujuan(nomor, kategori) {
       return { ok: false, pesan: "Nomor HP tidak valid. Gunakan format 08xxxxxxxxxx (10-13 digit).", nomor: d };
     }
     return { ok: true, pesan: "", nomor: d };
+  }
+  if (LP_KATEGORI_HP_ATAU_ID.indexOf(kategori) !== -1) {
+    const d = normalisasiNomor(mentah);
+    if (/^08\d{8,11}$/.test(d)) return { ok: true, pesan: "", nomor: d };
+    const bersih = mentah.replace(/\s+/g, "");
+    if (!/^[A-Za-z0-9._-]{5,32}$/.test(bersih)) {
+      return { ok: false, pesan: "Tujuan tidak valid. Isi nomor HP (08...) atau ID tujuan minimal 5 karakter.", nomor: bersih };
+    }
+    return { ok: true, pesan: "", nomor: bersih };
   }
   if (kategori === "token_pln") {
     const d = mentah.replace(/[^\d]/g, "");
@@ -980,12 +984,18 @@ function validasiNomorTujuan(nomor, kategori) {
     // KEADAAN APLIKASI
     // ==========================================
     const LP = {
-        user: null, profil: null, saldo: 0, isAdmin: false,
+        user: null, profil: null, saldo: 0, isAdmin: false, hasPin: false,
         appConfig: { markup: {}, pembayaran: {}, providerLive: false },
         transaksi: [], depositSaya: [],
         adminDeposit: [], adminPengguna: [], adminProduk: [], adminTx: [],
-        adminSiap: false
+        adminSiap: false, _unsub: []
     };
+    /* Lepas semua listener Firestore (dipanggil saat keluar akun). */
+    function lepasSemuaListener() {
+        (LP._unsub || []).forEach(fn => { try { fn(); } catch (e) {} });
+        LP._unsub = [];
+        LP.adminSiap = false;
+    }
     const LP_KATEGORI = ["pulsa", "internet", "telpon", "sms", "ewallet", "tv_berbayar", "token_pln", "masa_aktif", "info_kartu", "voucher", "perdana", "game", "tagihan", "emoney", "hiburan"];
     const LP_NAMA_KATEGORI = { pulsa: "Pulsa", internet: "Paket Data", telpon: "Paket Telpon", sms: "Paket SMS", ewallet: "E-Wallet", tv_berbayar: "TV Berbayar", token_pln: "Token PLN", masa_aktif: "Masa Aktif", info_kartu: "Info Kartu", voucher: "Voucher", perdana: "Perdana", game: "Voucher Game", tagihan: "Tagihan", emoney: "E-Money", hiburan: "Hiburan" };
 
@@ -998,12 +1008,9 @@ function validasiNomorTujuan(nomor, kategori) {
     }
     function formatWaktu(date) { return new Date(date).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
 
-    /* Hash PIN: sha256(pin + ':' + uid) — format yang sama dengan server. */
-    async function buatHashPin(pin, uid) {
-        const data = new TextEncoder().encode(String(pin) + ":" + String(uid));
-        const buf = await crypto.subtle.digest("SHA-256", data);
-        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
-    }
+    /* PIN transaksi dikelola SERVER (hash scrypt di userSecrets, hanya
+       Cloud Function yang bisa mengakses). Klien tidak pernah menghitung
+       atau menyimpan hash PIN. Status PIN dibaca lewat aksi cekPin. */
 
     // ==========================================
     // KOMPONEN UI DALAM APLIKASI
@@ -1086,15 +1093,39 @@ function validasiNomorTujuan(nomor, kategori) {
         const b = document.getElementById('lp-pin-ulang').value.trim();
         if (!/^\d{6}$/.test(a)) { lpToast("PIN harus 6 digit angka.", "error"); return; }
         if (a !== b) { lpToast("PIN kedua tidak sama. Ulangi ya.", "error"); return; }
-        try {
-            const hash = await buatHashPin(a, LP.user.uid);
-            await db.collection('users').doc(LP.user.uid).set({ pinHash: hash }, { merge: true });
-            if (LP.profil) LP.profil.pinHash = hash;
-            lpCloseSheet(true);
-            lpToast("PIN transaksi tersimpan.", "success");
-        } catch (e) {
-            lpToast("Gagal menyimpan PIN. Coba lagi.", "error");
+        // Resolver sheet "Buat PIN" ditangkap dulu: sheet PIN lama akan
+        // menimpa _lpResolve selama proses ganti PIN.
+        const resolveBuat = _lpResolve;
+        const selesai = (val) => {
+            document.getElementById('lp-overlay').classList.remove('show');
+            if (resolveBuat) { if (_lpResolve === resolveBuat) _lpResolve = null; resolveBuat(val); }
+        };
+        const data = { action: 'aturPin', pinBaru: a };
+        if (LP.hasPin) {
+            // Ganti PIN: server mewajibkan PIN lama.
+            const lama = await lpPinSheet("PIN Lama", "Masukkan PIN lama kamu untuk mengganti PIN.");
+            if (!lama) { selesai(false); return; }
+            data.pinLama = lama;
         }
+        lpProcessing(true, "Menyimpan PIN ke server...");
+        try {
+            await bridge(data);
+            LP.hasPin = true;
+            perbaruiStatusPinProfil();
+            lpProcessing(false);
+            selesai(true);
+            lpToast("PIN transaksi tersimpan aman di server.", "success");
+        } catch (e) {
+            lpProcessing(false);
+            selesai(false);
+            lpToast((e && e.message) || "Gagal menyimpan PIN. Coba lagi.", "error");
+        }
+    }
+    function perbaruiStatusPinProfil() {
+        const el = document.getElementById('df-pin-status');
+        if (el) el.innerText = LP.hasPin
+            ? "PIN transaksi sudah dibuat (tersimpan aman di server). Isi kolom di atas hanya bila ingin menggantinya — PIN lama akan diminta."
+            : "PIN transaksi BELUM dibuat. Buat sekarang — wajib untuk setiap pembelian.";
     }
     function lpToast(msg, type) {
         const t = document.getElementById('lp-toast');
@@ -1218,7 +1249,7 @@ function validasiNomorTujuan(nomor, kategori) {
 
             // Dokumen profil + saldo (saldo hanya berubah lewat server; di sini baca saja)
             const userRef = db.collection('users').doc(user.uid);
-            userRef.onSnapshot((docSnap) => {
+            LP._unsub.push(userRef.onSnapshot((docSnap) => {
                 if (!docSnap.exists) {
                     if (!_profilDibuat) {
                         _profilDibuat = true;
@@ -1233,13 +1264,16 @@ function validasiNomorTujuan(nomor, kategori) {
                 if (LP.profil.username) document.getElementById('df-username').value = LP.profil.username;
                 if (LP.profil.gender) document.getElementById('df-gender').value = LP.profil.gender;
                 if (LP.profil.alamat) document.getElementById('df-alamat').value = LP.profil.alamat;
-                document.getElementById('df-pin-status').innerText = LP.profil.pinHash
-                    ? "PIN transaksi sudah dibuat. Isi kolom di atas hanya bila ingin menggantinya."
-                    : "PIN transaksi BELUM dibuat. Buat sekarang — wajib untuk setiap pembelian.";
-            }, () => {});
+            }, () => {}));
+
+            // Status PIN dari server (hash PIN tidak lagi ada di dokumen users)
+            bridge({ action: 'cekPin' }).then((r) => {
+                LP.hasPin = !!(r.data && r.data.sudahAda);
+                perbaruiStatusPinProfil();
+            }).catch(() => {});
 
             // Konfigurasi aplikasi (markup, pembayaran, status provider)
-            db.collection('config').doc('app').onSnapshot((snap) => {
+            LP._unsub.push(db.collection('config').doc('app').onSnapshot((snap) => {
                 if (snap.exists) {
                     const d = snap.data();
                     LP.appConfig.markup = d.markup || {};
@@ -1250,7 +1284,7 @@ function validasiNomorTujuan(nomor, kategori) {
                 document.getElementById('demo-banner').classList.toggle('show', demo);
                 document.getElementById('chip-mode-demo').style.display = demo ? 'inline-block' : 'none';
                 renderMetodeDeposit();
-            }, () => {});
+            }, () => {}));
 
             // Cek admin: dokumen config/admin hanya terbaca oleh UID yang terdaftar
             db.collection('config').doc('admin').get().then((snap) => {
@@ -1259,29 +1293,50 @@ function validasiNomorTujuan(nomor, kategori) {
                 if (LP.isAdmin) mulaiListenerAdmin();
             }).catch(() => { LP.isAdmin = false; });
 
-            // Riwayat transaksi dari Firestore (bukan lagi localStorage)
-            db.collection('transactions').where('uid', '==', user.uid).limit(100)
+            // Riwayat transaksi dari Firestore (bukan lagi localStorage).
+            // orderBy desc SEBELUM limit: yang terbaru selalu tampil, transaksi
+            // lama tidak lagi "menelan" slot 100 teratas tanpa urutan.
+            LP._unsub.push(db.collection('transactions').where('uid', '==', user.uid).orderBy('dibuatPada', 'desc').limit(100)
               .onSnapshot((snap) => {
                   LP.transaksi = snap.docs.map(d => Object.assign({ refId: d.id }, d.data()));
-                  LP.transaksi.sort((a, b) => tglDariDoc(b) - tglDariDoc(a));
                   renderRiwayat(); renderTransaksi(); perbaruiBadgePending();
-              }, () => {});
+              }, () => {}));
 
             // Deposit milik sendiri
-            db.collection('deposits').where('uid', '==', user.uid).limit(50)
+            LP._unsub.push(db.collection('deposits').where('uid', '==', user.uid).orderBy('dibuatPada', 'desc').limit(50)
               .onSnapshot((snap) => {
                   LP.depositSaya = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
-                  LP.depositSaya.sort((a, b) => tglDariDoc(b) - tglDariDoc(a));
                   renderDepositSaya();
-              }, () => {});
+              }, () => {}));
 
             navigasiTab('home');
         } else {
-            LP.user = null; LP.profil = null; LP.isAdmin = false; LP.adminSiap = false;
+            lepasSemuaListener();
+            LP.user = null; LP.profil = null; LP.isAdmin = false; LP.hasPin = false;
+            LP.transaksi = []; LP.depositSaya = [];
             document.querySelectorAll('.app-container > .page').forEach(p => p.classList.remove('active'));
             document.getElementById('page-login').classList.add('active');
         }
     });
+
+    /* Konfigurasi publik (config/public): bisa dibaca TANPA login — dipakai
+       tombol WhatsApp di landing & status demo. Sumber yang sama dengan yang
+       ditulis Panel Admin, jadi status UI dan server tidak pernah berbeda. */
+    function terapkanConfigPublik() {
+        const demo = !LP.appConfig.providerLive;
+        const banner = document.getElementById('demo-banner');
+        const chip = document.getElementById('chip-mode-demo');
+        if (banner) banner.classList.toggle('show', demo && !!LP.user);
+        if (chip) chip.style.display = demo ? 'inline-block' : 'none';
+    }
+    db.collection('config').doc('public').onSnapshot((snap) => {
+        if (snap.exists) {
+            const d = snap.data();
+            if (d.waAdmin) LP.appConfig.pembayaran.waAdmin = d.waAdmin;
+            if (typeof d.providerLive === 'boolean') LP.appConfig.providerLive = d.providerLive;
+        }
+        terapkanConfigPublik();
+    }, () => {});
 
     function perbaruiBadgePending() {
         const n = LP.transaksi.filter(t => t.status === 'Pending').length;
@@ -1306,12 +1361,21 @@ function validasiNomorTujuan(nomor, kategori) {
     async function simpanPinDariPengaturan() {
         const pin = document.getElementById('df-pin').value.trim();
         if (!/^\d{6}$/.test(pin)) { lpToast("PIN harus 6 digit angka.", "error"); return; }
+        const data = { action: 'aturPin', pinBaru: pin };
+        if (LP.hasPin) {
+            const lama = await lpPinSheet("PIN Lama", "Masukkan PIN lama kamu untuk mengganti PIN.");
+            if (!lama) return;
+            data.pinLama = lama;
+        }
+        lpProcessing(true, "Menyimpan PIN ke server...");
         try {
-            const hash = await buatHashPin(pin, LP.user.uid);
-            await db.collection('users').doc(LP.user.uid).set({ pinHash: hash }, { merge: true });
+            await bridge(data);
+            LP.hasPin = true;
+            perbaruiStatusPinProfil();
             document.getElementById('df-pin').value = "";
-            lpToast("PIN transaksi tersimpan.", "success");
-        } catch (e) { lpToast("Gagal menyimpan PIN. Coba lagi.", "error"); }
+            lpToast("PIN transaksi tersimpan aman di server.", "success");
+        } catch (e) { lpToast((e && e.message) || "Gagal menyimpan PIN. Coba lagi.", "error"); }
+        finally { lpProcessing(false); }
     }
 </script>
 
@@ -1409,10 +1473,10 @@ function validasiNomorTujuan(nomor, kategori) {
         container.innerHTML = "";
         routing.items.forEach(item => {
             container.innerHTML += `
-                <div class="sub-item-card" onclick="bukaFormAkhir('${item.id}', '${item.name}')">
+                <div class="sub-item-card" data-act="sub-opsi" data-provider="${esc(item.id)}" data-nama="${esc(item.name)}">
                     <div class="sub-item-left">
-                        <div class="sub-item-icon"><img src="${item.img}" onerror="this.src='https://via.placeholder.com/40?text=IMG'"></div>
-                        <div class="sub-item-info"><h4 style="margin: 0;">${item.name}</h4><p style="margin: 0;">${item.desc}</p></div>
+                        <div class="sub-item-icon"><img src="${esc(item.img)}" onerror="this.src='https://via.placeholder.com/40?text=IMG'"></div>
+                        <div class="sub-item-info"><h4 style="margin: 0;">${esc(item.name)}</h4><p style="margin: 0;">${esc(item.desc)}</p></div>
                     </div>
                     <i class="fa-solid fa-chevron-right" style="color:#cbd5e0"></i>
                 </div>`;
@@ -1420,6 +1484,9 @@ function validasiNomorTujuan(nomor, kategori) {
     }
     function bukaFormAkhir(providerId, providerName) {
         currentSelectedProvider = providerId;
+        subTypeSelection = "reguler";
+        document.querySelectorAll('.radio-tile').forEach(r => r.classList.remove('selected'));
+        const rad1 = document.getElementById('rad-1'); if (rad1) rad1.classList.add('selected');
         tampilkanHalaman('page-form-nominal');
         document.getElementById('form-nominal-title').innerText = providerName;
         document.getElementById('global-input-tujuan').value = "";
@@ -1430,6 +1497,7 @@ function validasiNomorTujuan(nomor, kategori) {
     function bukaFormNominalDirect(kategori, provider, title) {
         currentSelectedCategory = kategori;
         currentSelectedProvider = provider;
+        subTypeSelection = "reguler";
         tampilkanHalaman('page-form-nominal');
         document.getElementById('form-nominal-title').innerText = title;
         document.getElementById('wrapper-radio-opsi').style.display = "none";
@@ -1441,6 +1509,10 @@ function validasiNomorTujuan(nomor, kategori) {
         document.querySelectorAll('.radio-tile').forEach(r => r.classList.remove('selected'));
         document.getElementById(`rad-${id}`).classList.add('selected');
         subTypeSelection = id === 1 ? "reguler" : "byu";
+        // "Layanan By.U" adalah provider tersendiri ('by.u') dengan katalognya
+        // sendiri — BUKAN saringan SKU Telkomsel (SKU Telkomsel tidak ada yang
+        // mengandung 'byu', jadi saringan lama selalu menghasilkan daftar kosong).
+        currentSelectedProvider = subTypeSelection === "byu" ? "by.u" : "telkomsel";
         muatDaftarNominalFirestore(currentSelectedCategory, currentSelectedProvider);
     }
     function kembaliKeDua() { navigasiTab('home'); }
@@ -1468,14 +1540,16 @@ function validasiNomorTujuan(nomor, kategori) {
               container.innerHTML = "";
               if (querySnapshot.empty) { container.innerHTML = "<div class='keadaan-kosong' style='grid-column:1/3;'><i class='fa-solid fa-box-open'></i>Produk belum tersedia untuk pilihan ini.</div>"; return; }
               let listProduk = [];
+              const skuTerlihat = {};
               querySnapshot.forEach(doc => {
                   let pData = doc.data();
                   if (pData.kategori !== kategori) return;
                   if (pData.aktif === false) return;
-                  if (provider === 'telkomsel') {
-                      if (subTypeSelection === 'byu' && !String(pData.sku).toLowerCase().includes('byu')) return;
-                      if (subTypeSelection === 'reguler' && String(pData.sku).toLowerCase().includes('byu')) return;
-                  }
+                  // Dedupe per SKU (huruf besar): dokumen warisan ber-ID kecil
+                  // (s5/s10) dan dokumen baku (S5/S10) tidak tampil ganda.
+                  const kunciSku = String(pData.sku || doc.id).toUpperCase();
+                  if (skuTerlihat[kunciSku]) return;
+                  skuTerlihat[kunciSku] = true;
                   pData.hargaJual = hitungHargaJual(pData.harga, LP.appConfig.markup, pData.kategori);
                   listProduk.push(pData);
               });
@@ -1483,7 +1557,7 @@ function validasiNomorTujuan(nomor, kategori) {
               listProduk.sort((a, b) => a.hargaJual - b.hargaJual);
               window._produkSaatIni = listProduk;
               listProduk.forEach((produk, idx) => {
-                  container.innerHTML += `<div class="nominal-card" onclick="pilihProduk(${idx})"><div class="nom-title">${esc(produk.nama_produk)}</div><div><div class="nom-price">${formatRupiah(produk.hargaJual)}</div><div class="nom-code">SKU: ${esc(produk.sku)}</div></div></div>`;
+                  container.innerHTML += `<div class="nominal-card" data-act="pilih-produk" data-idx="${idx}"><div class="nom-title">${esc(produk.nama_produk)}</div><div><div class="nom-price">${formatRupiah(produk.hargaJual)}</div><div class="nom-code">SKU: ${esc(produk.sku)}</div></div></div>`;
               });
           })
           .catch(() => { container.innerHTML = "<div class='keadaan-kosong' style='grid-column:1/3;'><i class='fa-solid fa-triangle-exclamation'></i>Gagal memuat database. Periksa koneksimu lalu coba lagi.</div>"; });
@@ -1495,6 +1569,9 @@ function validasiNomorTujuan(nomor, kategori) {
     function pilihProduk(idx) {
         const produk = (window._produkSaatIni || [])[idx];
         if (!produk) return;
+        // Produk kategori tagihan bersifat PASCABAYAR: cek tagihan dulu,
+        // nominal mengikuti tagihan asli provider — bukan order prabayar biasa.
+        if (produk.kategori === 'tagihan') { eksekusiCekTagihan(produk); return; }
         eksekusiPembelianOrder(produk);
     }
 
@@ -1522,7 +1599,12 @@ function validasiNomorTujuan(nomor, kategori) {
         });
         if (!yakin) return;
 
-        if (!LP.profil || !LP.profil.pinHash) {
+        // Satu clientRequestId per tampilan konfirmasi: klik ganda / retry
+        // jaringan sesudah konfirmasi ini TIDAK memotong saldo dua kali —
+        // server menurunkan refId yang sama dan mengembalikan transaksi lama.
+        const clientRequestId = "req-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+
+        if (!LP.hasPin) {
             const info = await lpInfo({ fa: 'fa-key', title: 'Buat PIN Dulu Yuk', message: 'Untuk keamanan, setiap pembelian wajib PIN transaksi 6 digit. Buat PIN-mu sekarang — hanya perlu sekali.', buttonText: 'Buat PIN' });
             if (!info) return;
             const dibuat = await lpBuatPinSheet();
@@ -1535,7 +1617,7 @@ function validasiNomorTujuan(nomor, kategori) {
         _sedangProses = true;
         lpProcessing(true, "Menghubungi provider...");
         try {
-            const hasil = await bridge({ action: 'order', sku: produk.sku, tujuan: tujuan, pin: pin });
+            const hasil = await bridge({ action: 'order', sku: produk.sku, tujuan: tujuan, pin: pin, clientRequestId: clientRequestId });
             lpProcessing(false);
             const tx = hasil.data && hasil.data.transaksi;
             if (!tx) throw new Error("Jawaban server tidak lengkap.");
@@ -1548,6 +1630,7 @@ function validasiNomorTujuan(nomor, kategori) {
             lpProcessing(false);
             const pesan = (err && err.message) || "Terjadi kesalahan.";
             if (pesan.indexOf('PIN_BELUM_DIBUAT') !== -1) {
+                LP.hasPin = false;
                 const dibuat = await lpBuatPinSheet();
                 if (dibuat) lpToast("PIN tersimpan. Silakan ulangi pembelian.", "success");
             } else {
@@ -1558,18 +1641,105 @@ function validasiNomorTujuan(nomor, kategori) {
         }
     }
 
+    /* Alur PASCABAYAR dua tahap: cekTagihan (inq-pasca) -> konfirmasi rincian
+       -> PIN -> bayarTagihan (pay-pasca). Saldo dipotong sebesar total tagihan
+       + biaya admin oleh server. */
+    async function eksekusiCekTagihan(produk) {
+        if (_sedangProses) return;
+        const inputTujuan = document.getElementById('global-input-tujuan');
+        const valid = validasiNomorTujuan(inputTujuan.value, produk.kategori);
+        if (!valid.ok) {
+            lpToast(valid.pesan, "error");
+            inputTujuan.classList.add('lp-shake');
+            inputTujuan.focus();
+            setTimeout(() => inputTujuan.classList.remove('lp-shake'), 500);
+            return;
+        }
+        const tujuan = valid.nomor;
+        _sedangProses = true;
+        lpProcessing(true, "Mengecek tagihan ke provider...");
+        let inq = null;
+        try {
+            const hasil = await bridge({ action: 'cekTagihan', sku: produk.sku, tujuan: tujuan });
+            inq = hasil.data && hasil.data.inquiry;
+            if (!inq) throw new Error("Jawaban server tidak lengkap.");
+        } catch (err) {
+            lpProcessing(false);
+            _sedangProses = false;
+            await lpInfo({ icon: "error", fa: "fa-triangle-exclamation", title: "Cek Tagihan Gagal", message: esc((err && err.message) || "Terjadi kesalahan."), buttonText: "Tutup" });
+            return;
+        }
+        lpProcessing(false);
+
+        const yakin = await lpConfirm({
+            title: "Tagihan Ditemukan" + (inq.demo ? " — MODE DEMO" : ""),
+            rows: [["Produk", inq.namaProduk], ["Tujuan", tujuan], ["Nama Pelanggan", inq.namaPelanggan || "-"], ["Periode", inq.periode || "-"], ["Tagihan", formatRupiah(inq.totalTagihan)], ["Biaya Admin", formatRupiah(inq.biayaAdmin)], ["Saldo kamu", formatRupiah(LP.saldo)]],
+            total: inq.totalBayar,
+            confirmText: "Bayar Tagihan"
+        });
+        if (!yakin) { _sedangProses = false; return; }
+
+        if (!LP.hasPin) {
+            const info = await lpInfo({ fa: 'fa-key', title: 'Buat PIN Dulu Yuk', message: 'Untuk keamanan, setiap pembayaran wajib PIN transaksi 6 digit. Buat PIN-mu sekarang — hanya perlu sekali.', buttonText: 'Buat PIN' });
+            if (!info) { _sedangProses = false; return; }
+            const dibuat = await lpBuatPinSheet();
+            if (!dibuat) { _sedangProses = false; return; }
+        }
+
+        const pin = await lpPinSheet("PIN Transaksi", "Konfirmasi pembayaran " + inq.namaProduk + " sebesar " + formatRupiah(inq.totalBayar) + ".");
+        if (!pin) { _sedangProses = false; return; }
+
+        lpProcessing(true, "Membayar tagihan ke provider...");
+        try {
+            const hasil = await bridge({ action: 'bayarTagihan', inqId: inq.inqId, pin: pin });
+            const tx = hasil.data && hasil.data.transaksi;
+            if (!tx) throw new Error("Jawaban server tidak lengkap.");
+            bukaStrukKertas({
+                refId: tx.refId, dibuatPada: new Date(), namaProduk: tx.namaProduk, tujuan: tx.tujuan,
+                hargaJual: tx.hargaJual, status: tx.status, sn: tx.sn, pesan: tx.pesan, demo: tx.demo
+            });
+            if (tx.status === 'Gagal') lpToast("Pembayaran gagal — saldo dikembalikan.", "error");
+        } catch (err) {
+            const pesan = (err && err.message) || "Terjadi kesalahan.";
+            if (pesan.indexOf('PIN_BELUM_DIBUAT') !== -1) {
+                LP.hasPin = false;
+                const dibuat = await lpBuatPinSheet();
+                if (dibuat) lpToast("PIN tersimpan. Silakan ulangi pembayaran.", "success");
+            } else {
+                await lpInfo({ icon: "error", fa: "fa-triangle-exclamation", title: "Pembayaran Tidak Berhasil", message: esc(pesan), buttonText: "Tutup" });
+            }
+        } finally {
+            lpProcessing(false);
+            _sedangProses = false;
+        }
+    }
+
     async function cekStatusTx(refId) {
         lpProcessing(true, "Mengecek status ke provider...");
         try {
-            await bridge({ action: 'cekStatus', refId: refId });
+            const hasil = await bridge({ action: 'cekStatus', refId: refId });
             lpToast("Status diperbarui.", "success");
+            return (hasil.data && hasil.data.transaksi) || null;
         } catch (err) {
             lpToast((err && err.message) || "Gagal mengecek status.", "error");
+            return null;
         } finally {
             lpProcessing(false);
         }
     }
-    function cekStatusStruk() { if (window._strukRefId) cekStatusTx(window._strukRefId); }
+    async function cekStatusStruk() {
+        if (!window._strukRefId) return;
+        const refId = window._strukRefId;
+        const tx = await cekStatusTx(refId);
+        if (!tx) return;
+        // Gambar ulang struk dengan status terbaru dari server.
+        const lama = LP.transaksi.find(t => t.refId === refId) || LP.adminTx.find(t => t.refId === refId);
+        bukaStrukKertas({
+            refId: tx.refId, dibuatPada: lama ? lama.dibuatPada : new Date(),
+            namaProduk: tx.namaProduk, tujuan: tx.tujuan, hargaJual: tx.hargaJual,
+            status: tx.status, sn: tx.sn, pesan: tx.pesan, demo: tx.demo
+        });
+    }
 
     // ==========================================
     // STRUK & RIWAYAT (Firestore)
@@ -1581,6 +1751,7 @@ function validasiNomorTujuan(nomor, kategori) {
 
     function bukaStrukKertas(item) {
         window._strukRefId = item.refId;
+        window._strukDemo = !!item.demo;
         tampilkanHalaman('page-struk');
         document.getElementById('st-waktu').innerText = formatWaktu(tglDariDoc(item));
         document.getElementById('st-id').innerText = item.refId || '-';
@@ -1603,6 +1774,7 @@ function validasiNomorTujuan(nomor, kategori) {
     }
     function bagikanStruk() {
         const teksStruk = [
+            ...(window._strukDemo ? ["[MODE DEMO — BUKAN TRANSAKSI SUNGGUHAN]"] : []),
             "STRUK LYTOOSPAY (" + document.getElementById('st-status-badge').innerText + ")",
             "Waktu: " + document.getElementById('st-waktu').innerText,
             "ID Transaksi: " + document.getElementById('st-id').innerText,
@@ -1623,7 +1795,7 @@ function validasiNomorTujuan(nomor, kategori) {
 
     function kartuTx(item) {
         const st = item.status || 'Pending';
-        return `<div class="sub-item-card" onclick="bukaStrukDariTx('${item.refId}')"><div class="sub-item-left"><div class="sub-item-icon" style="background:${warnaStatus(st)}"><i class="fa-solid ${ikonStatus(st)}" style="color:white; font-size:16px;"></i></div><div class="sub-item-info"><h4 style="margin:0;">${esc(item.namaProduk)}</h4><p style="margin:0;">Ke: ${esc(item.tujuan)} · ${formatWaktu(tglDariDoc(item))}</p></div></div><div style="text-align:right;"><div style="font-weight:700; font-size:13px; color:${warnaStatus(st)}">${formatRupiah(item.hargaJual)}</div><span class="chip-status ${chipStatus(st)}">${statusLabel(st)}</span>${item.demo ? ' <span class="chip-status chip-demo">DEMO</span>' : ''}</div></div>`;
+        return `<div class="sub-item-card" data-act="struk" data-ref="${esc(item.refId)}"><div class="sub-item-left"><div class="sub-item-icon" style="background:${warnaStatus(st)}"><i class="fa-solid ${ikonStatus(st)}" style="color:white; font-size:16px;"></i></div><div class="sub-item-info"><h4 style="margin:0;">${esc(item.namaProduk)}</h4><p style="margin:0;">Ke: ${esc(item.tujuan)} · ${formatWaktu(tglDariDoc(item))}</p></div></div><div style="text-align:right;"><div style="font-weight:700; font-size:13px; color:${warnaStatus(st)}">${formatRupiah(item.hargaJual)}</div><span class="chip-status ${chipStatus(st)}">${statusLabel(st)}</span>${item.demo ? ' <span class="chip-status chip-demo">DEMO</span>' : ''}</div></div>`;
     }
     function renderRiwayat() {
         let rc = document.getElementById('riwayat-container-list');
@@ -1636,7 +1808,7 @@ function validasiNomorTujuan(nomor, kategori) {
         if (!tc) return;
         const antre = LP.transaksi.filter(t => t.status === 'Pending');
         if (!antre.length) { tc.innerHTML = `<div class="keadaan-kosong"><i class="fa-solid fa-circle-check"></i>Tidak ada transaksi yang sedang diproses.<br>Semua transaksimu sudah berstatus akhir.</div>`; return; }
-        tc.innerHTML = antre.map(item => kartuTx(item) + `<button class="btn-kecil btn-cek" style="margin:-4px 0 6px;" onclick="cekStatusTx('${item.refId}')"><i class="fa-solid fa-rotate"></i> Cek Status: ${esc(item.namaProduk)}</button>`).join("");
+        tc.innerHTML = antre.map(item => kartuTx(item) + `<button class="btn-kecil btn-cek" style="margin:-4px 0 6px;" data-act="cek-status" data-ref="${esc(item.refId)}"><i class="fa-solid fa-rotate"></i> Cek Status: ${esc(item.namaProduk)}</button>`).join("");
     }
 
     // ==========================================
@@ -1660,11 +1832,11 @@ function validasiNomorTujuan(nomor, kategori) {
         const bayar = LP.appConfig.pembayaran || {};
         let html = "";
         const baris = String(bayar.rekeningTeks || "").split("\n").map(s => s.trim()).filter(Boolean);
-        baris.forEach((b, i) => {
-            html += `<div class="metode-box" onclick="pilihMetodeDeposit(this, '${esc(b).replace(/'/g, "")}')"><b>Transfer:</b> ${esc(b)} <span class="salin" onclick="event.stopPropagation(); salinTeks('${esc(b).replace(/'/g, "")}')">[salin]</span></div>`;
+        baris.forEach((b) => {
+            html += `<div class="metode-box" data-act="metode" data-label="${esc(b)}"><b>Transfer:</b> ${esc(b)} <span class="salin" data-act="salin" data-teks="${esc(b)}">[salin]</span></div>`;
         });
         if (bayar.qrisUrl) {
-            html += `<div class="metode-box" onclick="pilihMetodeDeposit(this, 'QRIS')"><b>QRIS:</b> ${esc(bayar.qrisNama || 'LytoosPay')}<br><img src="${esc(bayar.qrisUrl)}" alt="QRIS" style="max-width:210px; border-radius:10px; margin-top:8px;" onerror="this.style.display='none'"></div>`;
+            html += `<div class="metode-box" data-act="metode" data-label="QRIS"><b>QRIS:</b> ${esc(bayar.qrisNama || 'LytoosPay')}<br><img src="${esc(bayar.qrisUrl)}" alt="QRIS" style="max-width:210px; border-radius:10px; margin-top:8px;" onerror="this.style.display='none'"></div>`;
         }
         if (!html) {
             html = `<div class="metode-box">Admin belum mengatur metode pembayaran. Hubungi admin untuk top up manual.</div>`;
@@ -1702,7 +1874,7 @@ function validasiNomorTujuan(nomor, kategori) {
         if (!LP.depositSaya.length) { box.innerHTML = `<div class="keadaan-kosong"><i class="fa-solid fa-wallet"></i>Belum ada permintaan top up.</div>`; return; }
         box.innerHTML = LP.depositSaya.map(d => {
             const st = d.status === 'approved' ? ['Disetujui', 'chip-sukses'] : (d.status === 'rejected' ? ['Ditolak', 'chip-gagal'] : ['Menunggu', 'chip-pending']);
-            return `<div class="sub-item-card statis"><div class="sub-item-left"><div class="sub-item-icon" style="background:var(--primary-light); color:var(--primary)"><i class="fa-solid fa-money-bill-wave"></i></div><div class="sub-item-info"><h4 style="margin:0;">${formatRupiah(d.nominal)}</h4><p style="margin:0;">${esc(d.metode)} · ${formatWaktu(tglDariDoc(d))}${d.sudahBayar ? ' · sudah ditandai bayar' : ''}</p></div></div><div style="text-align:right;"><span class="chip-status ${st[1]}">${st[0]}</span>${d.status === 'pending' && !d.sudahBayar ? `<br><button class="btn-kecil btn-setuju" style="margin-top:7px;" onclick="tandaiSudahBayar('${d.id}')">Saya Sudah Bayar</button>` : ''}</div></div>`;
+            return `<div class="sub-item-card statis"><div class="sub-item-left"><div class="sub-item-icon" style="background:var(--primary-light); color:var(--primary)"><i class="fa-solid fa-money-bill-wave"></i></div><div class="sub-item-info"><h4 style="margin:0;">${formatRupiah(d.nominal)}</h4><p style="margin:0;">${esc(d.metode)} · ${formatWaktu(tglDariDoc(d))}${d.sudahBayar ? ' · sudah ditandai bayar' : ''}</p></div></div><div style="text-align:right;"><span class="chip-status ${st[1]}">${st[0]}</span>${d.status === 'pending' && !d.sudahBayar ? `<br><button class="btn-kecil btn-setuju" style="margin-top:7px;" data-act="dep-bayar" data-id="${esc(d.id)}">Saya Sudah Bayar</button>` : ''}</div></div>`;
         }).join("");
     }
     async function tandaiSudahBayar(id) {
@@ -1742,22 +1914,22 @@ function validasiNomorTujuan(nomor, kategori) {
     function mulaiListenerAdmin() {
         if (LP.adminSiap) return;
         LP.adminSiap = true;
-        db.collection('deposits').orderBy('dibuatPada', 'desc').limit(100).onSnapshot((snap) => {
+        LP._unsub.push(db.collection('deposits').orderBy('dibuatPada', 'desc').limit(100).onSnapshot((snap) => {
             LP.adminDeposit = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
             renderAdminDeposit(); renderAdminRingkasan();
-        }, () => {});
-        db.collection('users').limit(200).onSnapshot((snap) => {
+        }, () => {}));
+        LP._unsub.push(db.collection('users').limit(200).onSnapshot((snap) => {
             LP.adminPengguna = snap.docs.map(d => Object.assign({ uid: d.id }, d.data()));
             renderAdminPengguna(); renderAdminRingkasan();
-        }, () => {});
-        db.collection('products').onSnapshot((snap) => {
-            LP.adminProduk = snap.docs.map(d => d.data());
+        }, () => {}));
+        LP._unsub.push(db.collection('products').onSnapshot((snap) => {
+            LP.adminProduk = snap.docs.map(d => Object.assign({ docId: d.id }, d.data()));
             renderAdminProduk();
-        }, () => {});
-        db.collection('transactions').orderBy('dibuatPada', 'desc').limit(100).onSnapshot((snap) => {
+        }, () => {}));
+        LP._unsub.push(db.collection('transactions').orderBy('dibuatPada', 'desc').limit(100).onSnapshot((snap) => {
             LP.adminTx = snap.docs.map(d => Object.assign({ refId: d.id }, d.data()));
             renderAdminTx(); renderAdminRingkasan();
-        }, () => {});
+        }, () => {}));
         muatPengaturanAdmin();
     }
     function renderAdminRingkasan() {
@@ -1788,7 +1960,7 @@ function validasiNomorTujuan(nomor, kategori) {
         if (!LP.adminDeposit.length) { box.innerHTML = `<div class="keadaan-kosong"><i class="fa-solid fa-inbox"></i>Belum ada permintaan deposit.</div>`; return; }
         box.innerHTML = LP.adminDeposit.map(d => {
             const st = d.status === 'approved' ? ['Disetujui', 'chip-sukses'] : (d.status === 'rejected' ? ['Ditolak', 'chip-gagal'] : ['Menunggu', 'chip-pending']);
-            return `<div class="sub-item-card statis"><div class="sub-item-left"><div class="sub-item-icon" style="background:var(--primary-light); color:var(--primary)"><i class="fa-solid fa-money-bill-wave"></i></div><div class="sub-item-info"><h4 style="margin:0;">${formatRupiah(d.nominal)} — ${esc(d.nama || '')}</h4><p style="margin:0;">${esc(d.metode)} · ${formatWaktu(tglDariDoc(d))} · ${d.sudahBayar ? '<b>sudah ditandai bayar</b>' : 'belum ditandai bayar'}${d.catatan ? ' · ' + esc(d.catatan) : ''}</p></div></div><div style="text-align:right;"><span class="chip-status ${st[1]}">${st[0]}</span>${d.status === 'pending' ? `<br><button class="btn-kecil btn-setuju" style="margin-top:7px;" onclick="prosesDeposit('${d.id}', true)">Setujui</button> <button class="btn-kecil btn-tolak" style="margin-top:7px;" onclick="prosesDeposit('${d.id}', false)">Tolak</button>` : ''}</div></div>`;
+            return `<div class="sub-item-card statis"><div class="sub-item-left"><div class="sub-item-icon" style="background:var(--primary-light); color:var(--primary)"><i class="fa-solid fa-money-bill-wave"></i></div><div class="sub-item-info"><h4 style="margin:0;">${formatRupiah(d.nominal)} — ${esc(d.nama || '')}</h4><p style="margin:0;">${esc(d.metode)} · ${formatWaktu(tglDariDoc(d))} · ${d.sudahBayar ? '<b>sudah ditandai bayar</b>' : 'belum ditandai bayar'}${d.catatan ? ' · ' + esc(d.catatan) : ''}</p></div></div><div style="text-align:right;"><span class="chip-status ${st[1]}">${st[0]}</span>${d.status === 'pending' ? `<br><button class="btn-kecil btn-setuju" style="margin-top:7px;" data-act="dep-setuju" data-id="${esc(d.id)}">Setujui</button> <button class="btn-kecil btn-tolak" style="margin-top:7px;" data-act="dep-tolak" data-id="${esc(d.id)}">Tolak</button>` : ''}</div></div>`;
         }).join("");
     }
     async function prosesDeposit(id, setuju) {
@@ -1811,11 +1983,11 @@ function validasiNomorTujuan(nomor, kategori) {
         if (!list.length) { box.innerHTML = `<div class="keadaan-kosong"><i class="fa-solid fa-box-open"></i>Tidak ada produk yang cocok.</div>`; return; }
         box.innerHTML = list.slice(0, 200).map(p => {
             const jual = hitungHargaJual(p.harga, LP.appConfig.markup, p.kategori);
-            return `<div class="sub-item-card" onclick="formProduk('${esc(p.sku)}')"><div class="sub-item-left"><div class="sub-item-info"><h4 style="margin:0;">${esc(p.nama_produk)}</h4><p style="margin:0;">${esc(p.sku)} · ${esc(p.provider)} · ${esc(LP_NAMA_KATEGORI[p.kategori] || p.kategori)}</p></div></div><div style="text-align:right;"><div style="font-weight:700; font-size:12.5px;">Modal ${formatRupiah(p.harga)}</div><div style="font-size:11.5px; color:var(--success); font-weight:700;">Jual ${formatRupiah(jual)}</div>${p.aktif === false ? '<span class="chip-status chip-gagal">Nonaktif</span>' : '<span class="chip-status chip-sukses">Aktif</span>'}</div></div>`;
+            return `<div class="sub-item-card" data-act="admin-produk" data-doc="${esc(p.docId || p.sku)}"><div class="sub-item-left"><div class="sub-item-info"><h4 style="margin:0;">${esc(p.nama_produk)}</h4><p style="margin:0;">${esc(p.sku)} · ${esc(p.provider)} · ${esc(LP_NAMA_KATEGORI[p.kategori] || p.kategori)}</p></div></div><div style="text-align:right;"><div style="font-weight:700; font-size:12.5px;">Modal ${formatRupiah(p.harga)}</div><div style="font-size:11.5px; color:var(--success); font-weight:700;">Jual ${formatRupiah(jual)}</div>${p.aktif === false ? '<span class="chip-status chip-gagal">Nonaktif</span>' : '<span class="chip-status chip-sukses">Aktif</span>'}</div></div>`;
         }).join("");
     }
-    function formProduk(sku) {
-        const p = sku ? LP.adminProduk.find(x => x.sku === sku) : null;
+    function formProduk(docId) {
+        const p = docId ? LP.adminProduk.find(x => (x.docId || x.sku) === docId) : null;
         const opsiKat = LP_KATEGORI.map(k => `<option value="${k}" ${p && p.kategori === k ? 'selected' : ''}>${LP_NAMA_KATEGORI[k]}</option>`).join("");
         lpOpenSheet(`
             <div class="lp-handle"></div>
@@ -1826,14 +1998,19 @@ function validasiNomorTujuan(nomor, kategori) {
             <div class="form-group"><label>Kategori</label><select id="fp-kategori">${opsiKat}</select></div>
             <div class="form-group"><label>Harga Modal (Rp)</label><input type="number" id="fp-harga" value="${p ? Number(p.harga) || 0 : ''}" placeholder="Contoh: 24500"></div>
             <div class="form-group"><label>Status</label><select id="fp-aktif"><option value="1" ${!p || p.aktif !== false ? 'selected' : ''}>Aktif</option><option value="0" ${p && p.aktif === false ? 'selected' : ''}>Nonaktif</option></select></div>
-            <button class="lp-btn-primary" onclick="simpanProduk('${p ? esc(p.sku) : ''}')">Simpan Produk</button>
-            ${p ? `<button class="lp-btn-primary" style="background:var(--danger);" onclick="hapusProduk('${esc(p.sku)}')">Hapus Produk</button>` : ''}
-            <button class="lp-btn-ghost" onclick="lpCloseSheet(false)">Batal</button>
+            <button class="lp-btn-primary" id="fp-btn-simpan">Simpan Produk</button>
+            ${p ? `<button class="lp-btn-primary" style="background:var(--danger);" id="fp-btn-hapus">Hapus Produk</button>` : ''}
+            <button class="lp-btn-ghost" id="fp-btn-batal">Batal</button>
         `);
         _lpResolve = () => {};
+        // Tombol sheet dipasang lewat addEventListener — tanpa inline onclick berisi data.
+        document.getElementById('fp-btn-simpan').addEventListener('click', () => simpanProduk(p ? (p.docId || p.sku) : null));
+        const btnHapus = document.getElementById('fp-btn-hapus');
+        if (btnHapus) btnHapus.addEventListener('click', () => hapusProduk(p.docId || p.sku, p.sku));
+        document.getElementById('fp-btn-batal').addEventListener('click', () => lpCloseSheet(false));
     }
-    async function simpanProduk(skuLama) {
-        const sku = (skuLama || document.getElementById('fp-sku').value.trim()).toUpperCase();
+    async function simpanProduk(docIdLama) {
+        const sku = document.getElementById('fp-sku').value.trim().toUpperCase();
         const nama = document.getElementById('fp-nama').value.trim();
         const provider = document.getElementById('fp-provider').value.trim();
         const kategori = document.getElementById('fp-kategori').value;
@@ -1841,16 +2018,20 @@ function validasiNomorTujuan(nomor, kategori) {
         const aktif = document.getElementById('fp-aktif').value === '1';
         if (!sku || !nama || !provider || harga <= 0) { lpToast("SKU, nama, provider, dan harga modal wajib diisi dengan benar.", "error"); return; }
         try {
-            await db.collection('products').doc(sku).set({ sku: sku, nama_produk: nama, provider: provider, kategori: kategori, harga: harga, aktif: aktif }, { merge: true });
+            // Produk lama diedit pada dokumen yang SAMA (ID tidak berubah,
+            // termasuk dokumen warisan ber-ID huruf kecil seperti s5/s10) —
+            // tidak membuat duplikat ber-ID huruf besar.
+            const docId = docIdLama || sku;
+            await db.collection('products').doc(docId).set({ sku: sku, nama_produk: nama, provider: provider, kategori: kategori, harga: harga, aktif: aktif }, { merge: true });
             lpCloseSheet(true);
             lpToast("Produk tersimpan.", "success");
         } catch (e) { lpToast("Gagal menyimpan produk.", "error"); }
     }
-    async function hapusProduk(sku) {
-        const ok = await lpConfirm({ title: "Hapus Produk?", message: "Produk " + sku + " akan dihapus dari katalog dan tidak bisa dibeli lagi.", confirmText: "Ya, Hapus" });
+    async function hapusProduk(docId, skuLabel) {
+        const ok = await lpConfirm({ title: "Hapus Produk?", message: "Produk " + (skuLabel || docId) + " akan dihapus dari katalog dan tidak bisa dibeli lagi.", confirmText: "Ya, Hapus" });
         if (!ok) return;
         try {
-            await db.collection('products').doc(sku).delete();
+            await db.collection('products').doc(docId).delete();
             lpToast("Produk dihapus.", "success");
         } catch (e) { lpToast("Gagal menghapus produk.", "error"); }
     }
@@ -1880,7 +2061,7 @@ function validasiNomorTujuan(nomor, kategori) {
         const box = document.getElementById('admin-user-list');
         if (!box) return;
         if (!LP.adminPengguna.length) { box.innerHTML = `<div class="keadaan-kosong"><i class="fa-solid fa-users"></i>Belum ada pengguna terdaftar.</div>`; return; }
-        box.innerHTML = LP.adminPengguna.map(u => `<div class="sub-item-card" onclick="lpInfo({fa:'fa-user', title:'${esc(u.nama || u.username || 'Pengguna')}', message:'Email: ${esc(u.email || '-')}<br>HP: ${esc(u.hp || '-')}<br>Saldo: <b>${formatRupiah(u.saldo)}</b><br>UID: ${esc(u.uid)}', buttonText:'Tutup'})"><div class="sub-item-left"><div class="sub-item-icon" style="background:var(--primary-light); color:var(--primary)"><i class="fa-solid fa-user"></i></div><div class="sub-item-info"><h4 style="margin:0;">${esc(u.nama || u.username || 'Pengguna')}</h4><p style="margin:0;">${esc(u.email || u.hp || u.uid)}</p></div></div><div style="font-weight:700; font-size:13px; color:var(--primary)">${formatRupiah(u.saldo)}</div></div>`).join("");
+        box.innerHTML = LP.adminPengguna.map(u => `<div class="sub-item-card" data-act="admin-user" data-uid="${esc(u.uid)}"><div class="sub-item-left"><div class="sub-item-icon" style="background:var(--primary-light); color:var(--primary)"><i class="fa-solid fa-user"></i></div><div class="sub-item-info"><h4 style="margin:0;">${esc(u.nama || u.username || 'Pengguna')}</h4><p style="margin:0;">${esc(u.email || u.hp || u.uid)}</p></div></div><div style="font-weight:700; font-size:13px; color:var(--primary)">${formatRupiah(u.saldo)}</div></div>`).join("");
     }
     function renderAdminTx() {
         const box = document.getElementById('admin-tx-list');
@@ -1888,7 +2069,7 @@ function validasiNomorTujuan(nomor, kategori) {
         if (!LP.adminTx.length) { box.innerHTML = `<div class="keadaan-kosong"><i class="fa-solid fa-receipt"></i>Belum ada transaksi.</div>`; return; }
         box.innerHTML = LP.adminTx.map(item => {
             const st = item.status || 'Pending';
-            return `<div class="sub-item-card" onclick="bukaStrukDariTx('${item.refId}')"><div class="sub-item-left"><div class="sub-item-icon" style="background:${warnaStatus(st)}"><i class="fa-solid ${ikonStatus(st)}" style="color:white; font-size:16px;"></i></div><div class="sub-item-info"><h4 style="margin:0;">${esc(item.namaProduk)}</h4><p style="margin:0;">${esc(item.namaPengguna || '')} → ${esc(item.tujuan)} · ${formatWaktu(tglDariDoc(item))}</p></div></div><div style="text-align:right;"><div style="font-weight:700; font-size:13px; color:${warnaStatus(st)}">${formatRupiah(item.hargaJual)}</div><span class="chip-status ${chipStatus(st)}">${statusLabel(st)}</span>${item.demo ? ' <span class="chip-status chip-demo">DEMO</span>' : ''}</div></div>`;
+            return `<div class="sub-item-card" data-act="struk" data-ref="${esc(item.refId)}"><div class="sub-item-left"><div class="sub-item-icon" style="background:${warnaStatus(st)}"><i class="fa-solid ${ikonStatus(st)}" style="color:white; font-size:16px;"></i></div><div class="sub-item-info"><h4 style="margin:0;">${esc(item.namaProduk)}</h4><p style="margin:0;">${esc(item.namaPengguna || '')} → ${esc(item.tujuan)} · ${formatWaktu(tglDariDoc(item))}</p></div></div><div style="text-align:right;"><div style="font-weight:700; font-size:13px; color:${warnaStatus(st)}">${formatRupiah(item.hargaJual)}</div><span class="chip-status ${chipStatus(st)}">${statusLabel(st)}</span>${item.demo ? ' <span class="chip-status chip-demo">DEMO</span>' : ''}</div></div>`;
         }).join("");
     }
     async function muatPengaturanAdmin() {
@@ -1906,8 +2087,21 @@ function validasiNomorTujuan(nomor, kategori) {
                 const p = provSnap.data();
                 document.getElementById('adm-prov-mode').value = p.mode === 'live' ? 'live' : 'demo';
                 document.getElementById('adm-prov-user').value = p.username || "";
-                document.getElementById('adm-prov-key').value = p.apiKey || "";
-                document.getElementById('adm-prov-secret').value = p.webhookSecret || "";
+                // Rahasia TIDAK dibaca-balik ke DOM (write-only): formulir hanya
+                // menunjukkan status "sudah diatur"; isi kolom hanya bila mengganti.
+                LP._provTerdaftar = { apiKey: !!p.apiKey, webhookSecret: !!p.webhookSecret };
+                const elKey = document.getElementById('adm-prov-key');
+                elKey.value = "";
+                elKey.placeholder = p.apiKey ? "Sudah diatur — isi hanya bila ingin mengganti" : "API key production Digiflazz";
+                const elSecret = document.getElementById('adm-prov-secret');
+                elSecret.value = "";
+                elSecret.placeholder = p.webhookSecret ? "Sudah diatur — isi hanya bila ingin mengganti" : "Secret webhook dari panel Digiflazz";
+                document.getElementById('adm-prov-key-status').innerText = p.apiKey
+                    ? "Status: API key SUDAH diatur (tidak ditampilkan). Isi kolom hanya bila ingin menggantinya."
+                    : "Status: API key BELUM diatur. Isi kolom untuk menyimpannya.";
+                document.getElementById('adm-prov-secret-status').innerText = p.webhookSecret
+                    ? "Status: webhook secret SUDAH diatur (tidak ditampilkan). Isi kolom hanya bila ingin menggantinya."
+                    : "Status: webhook secret belum diatur (opsional).";
             }
             const admSnap = await db.collection('config').doc('admin').get();
             if (admSnap.exists) document.getElementById('adm-uids').value = (admSnap.data().uids || []).join("\n");
@@ -1923,18 +2117,35 @@ function validasiNomorTujuan(nomor, kategori) {
         };
         try {
             await db.collection('config').doc('app').set({ pembayaran: pembayaran }, { merge: true });
+            // Cerminkan WA ke config/public agar tombol WA di landing (belum
+            // login) bekerja — config/app hanya terbaca sesudah login.
+            await db.collection('config').doc('public').set({ waAdmin: pembayaran.waAdmin }, { merge: true });
+            LP.appConfig.pembayaran.waAdmin = pembayaran.waAdmin;
             lpToast("Pengaturan pembayaran tersimpan.", "success");
         } catch (e) { lpToast("Gagal menyimpan pengaturan.", "error"); }
     }
     async function simpanProvider() {
         const mode = document.getElementById('adm-prov-mode').value;
         const username = document.getElementById('adm-prov-user').value.trim();
-        const apiKey = document.getElementById('adm-prov-key').value.trim();
-        const webhookSecret = document.getElementById('adm-prov-secret').value.trim();
-        if (mode === 'live' && (!username || !apiKey)) { lpToast("Mode Live butuh username dan API key Digiflazz.", "error"); return; }
+        const apiKeyBaru = document.getElementById('adm-prov-key').value.trim();
+        const secretBaru = document.getElementById('adm-prov-secret').value.trim();
+        const terdaftar = LP._provTerdaftar || {};
+        const punyaKey = !!apiKeyBaru || !!terdaftar.apiKey;
+        if (mode === 'live' && (!username || !punyaKey)) { lpToast("Mode Live butuh username dan API key Digiflazz.", "error"); return; }
         try {
-            await db.collection('config').doc('provider').set({ username: username, apiKey: apiKey, mode: mode, webhookSecret: webhookSecret }, { merge: true });
-            await db.collection('config').doc('app').set({ providerLive: mode === 'live' && !!username && !!apiKey }, { merge: true });
+            // Write-only: field rahasia hanya ditulis bila admin mengisi kolomnya;
+            // kolom kosong = nilai lama dipertahankan (merge).
+            const prov = { username: username, mode: mode };
+            if (apiKeyBaru) prov.apiKey = apiKeyBaru;
+            if (secretBaru) prov.webhookSecret = secretBaru;
+            await db.collection('config').doc('provider').set(prov, { merge: true });
+            const live = mode === 'live' && !!username && punyaKey;
+            await db.collection('config').doc('app').set({ providerLive: live }, { merge: true });
+            // Status yang sama dicerminkan ke config/public (sumber status demo UI).
+            await db.collection('config').doc('public').set({ providerLive: live }, { merge: true });
+            LP._provTerdaftar = { apiKey: punyaKey, webhookSecret: !!secretBaru || !!terdaftar.webhookSecret };
+            document.getElementById('adm-prov-key').value = "";
+            document.getElementById('adm-prov-secret').value = "";
             lpToast(mode === 'live' ? "Provider LIVE tersimpan." : "Provider disimpan dalam MODE DEMO.", "success");
         } catch (e) { lpToast("Gagal menyimpan provider.", "error"); }
     }
@@ -1949,6 +2160,38 @@ function validasiNomorTujuan(nomor, kategori) {
             lpToast("Daftar admin tersimpan.", "success");
         } catch (e) { lpToast("Gagal menyimpan daftar admin.", "error"); }
     }
+
+    // ==========================================
+    // DELEGASI KLIK untuk elemen hasil render dinamis.
+    // Data pengguna TIDAK PERNAH disisipkan ke inline onclick (rawan XSS) —
+    // semua kartu dinamis memakai atribut data-act/data-* + handler ini.
+    // ==========================================
+    function infoPenggunaAdmin(uid) {
+        const u = LP.adminPengguna.find(x => x.uid === uid);
+        if (!u) return;
+        lpInfo({
+            fa: 'fa-user',
+            title: esc(u.nama || u.username || 'Pengguna'),
+            message: 'Email: ' + esc(u.email || '-') + '<br>HP: ' + esc(u.hp || '-') + '<br>Saldo: <b>' + formatRupiah(u.saldo) + '</b><br>UID: ' + esc(u.uid),
+            buttonText: 'Tutup'
+        });
+    }
+    document.addEventListener('click', function (e) {
+        const el = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
+        if (!el) return;
+        const act = el.getAttribute('data-act');
+        if (act === 'salin') { e.stopPropagation(); salinTeks(el.getAttribute('data-teks') || ''); }
+        else if (act === 'metode') { pilihMetodeDeposit(el, el.getAttribute('data-label') || ''); }
+        else if (act === 'struk') { bukaStrukDariTx(el.getAttribute('data-ref')); }
+        else if (act === 'cek-status') { cekStatusTx(el.getAttribute('data-ref')); }
+        else if (act === 'dep-bayar') { tandaiSudahBayar(el.getAttribute('data-id')); }
+        else if (act === 'dep-setuju') { prosesDeposit(el.getAttribute('data-id'), true); }
+        else if (act === 'dep-tolak') { prosesDeposit(el.getAttribute('data-id'), false); }
+        else if (act === 'admin-produk') { formProduk(el.getAttribute('data-doc')); }
+        else if (act === 'admin-user') { infoPenggunaAdmin(el.getAttribute('data-uid')); }
+        else if (act === 'pilih-produk') { pilihProduk(Number(el.getAttribute('data-idx'))); }
+        else if (act === 'sub-opsi') { bukaFormAkhir(el.getAttribute('data-provider'), el.getAttribute('data-nama')); }
+    });
 
     // ==========================================
     // BANNER SLIDER & SPLASH

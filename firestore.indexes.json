@@ -1,0 +1,1 @@
+{"fieldOverrides":[],"indexes":[{"collectionGroup":"transactions","fields":[{"fieldPath":"uid","order":"ASCENDING"},{"fieldPath":"dibuatPada","order":"DESCENDING"}],"queryScope":"COLLECTION"},{"collectionGroup":"deposits","fields":[{"fieldPath":"uid","order":"ASCENDING"},{"fieldPath":"dibuatPada","order":"DESCENDING"}],"queryScope":"COLLECTION"}]}

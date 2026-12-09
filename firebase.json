@@ -1,1 +1,1 @@
-{"firestore":{"rules":"firestore.rules"},"functions":[{"codebase":"lytoospay","runtime":"nodejs18","source":"functions"}]}
+{"firestore":{"indexes":"firestore.indexes.json","rules":"firestore.rules"},"functions":[{"codebase":"lytoospay","runtime":"nodejs20","source":"functions"}]}

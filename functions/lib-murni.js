@@ -2,8 +2,9 @@
 /*
  * lib-murni.js — fungsi murni LytoosPay (tanpa dependensi Firebase).
  * Dipakai oleh index.js (Cloud Function) dan diuji oleh tests/smoke.test.js.
- * Logika yang sama juga tertanam di index.html (blok LP_PURE) untuk tampilan;
- * bila mengubah rumus di sini, ubah juga di index.html, dan sebaliknya.
+ * Sebagian logika yang sama juga tertanam di index.html (blok LP_PURE)
+ * untuk tampilan; bila mengubah rumus di sini, ubah juga di index.html,
+ * dan sebaliknya.
  */
 const crypto = require("crypto");
 
@@ -30,6 +31,18 @@ function hitungHargaJual(hargaModal, markupMap, kategori) {
   if (cfg.tipe === "nominal") jual = modal + nilai;
   else jual = modal + (modal * nilai) / 100; // bawaan: persen
   return Math.round(jual);
+}
+
+/*
+ * Total pembayaran pascabayar = tagihan asli provider + biaya admin.
+ * Biaya admin dibentuk dari harga dasar produk tagihan (field `harga` di
+ * katalog = biaya admin dasar) ditambah markup kategori 'tagihan' yang
+ * diatur admin — memakai rumus hitungHargaJual yang sama seperti prabayar.
+ */
+function hitungTotalPascabayar(totalTagihan, biayaAdminDasar, markupMap) {
+  const tagihan = Math.max(0, Math.round(Number(totalTagihan) || 0));
+  const biayaAdmin = hitungHargaJual(biayaAdminDasar, markupMap, "tagihan");
+  return { totalTagihan: tagihan, biayaAdmin: biayaAdmin, totalBayar: tagihan + biayaAdmin };
 }
 
 /* ---------- Nomor tujuan ---------- */
@@ -62,7 +75,14 @@ function deteksiOperator(nomor) {
   return null;
 }
 
-const KATEGORI_HP = ["pulsa", "internet", "telpon", "sms", "ewallet", "masa_aktif", "info_kartu", "voucher", "perdana"];
+/* Kategori yang tujuannya WAJIB nomor HP Indonesia (08...). */
+const KATEGORI_HP = ["pulsa", "internet", "telpon", "sms", "masa_aktif", "info_kartu", "perdana"];
+/*
+ * Kategori yang tujuannya BOLEH nomor HP atau ID alfanumerik:
+ * - ewallet: akun Maxim (driver) dan beberapa dompet memakai ID non-08.
+ * - voucher: kode voucher / nomor kartu bukan nomor HP.
+ */
+const KATEGORI_HP_ATAU_ID = ["ewallet", "voucher"];
 
 /*
  * Validasi nomor/ID tujuan per kategori.
@@ -77,6 +97,17 @@ function validasiNomorTujuan(nomor, kategori) {
       return { ok: false, pesan: "Nomor HP tidak valid. Gunakan format 08xxxxxxxxxx (10-13 digit).", nomor: d };
     }
     return { ok: true, pesan: "", nomor: d };
+  }
+  if (KATEGORI_HP_ATAU_ID.indexOf(kategori) !== -1) {
+    // Nomor HP tetap diterima apa adanya (dinormalisasi)…
+    const d = normalisasiNomor(mentah);
+    if (/^08\d{8,11}$/.test(d)) return { ok: true, pesan: "", nomor: d };
+    // …selain itu terima ID alfanumerik wajar (ID Maxim, kode voucher, dll).
+    const bersih = mentah.replace(/\s+/g, "");
+    if (!/^[A-Za-z0-9._-]{5,32}$/.test(bersih)) {
+      return { ok: false, pesan: "Tujuan tidak valid. Isi nomor HP (08...) atau ID tujuan minimal 5 karakter.", nomor: bersih };
+    }
+    return { ok: true, pesan: "", nomor: bersih };
   }
   if (kategori === "token_pln") {
     const d = mentah.replace(/[^\d]/g, "");
@@ -98,30 +129,130 @@ function buatSignDigiflazz(username, apiKey, refId) {
 function buatSignSaldoDigiflazz(username, apiKey) {
   return crypto.createHash("md5").update(String(username) + String(apiKey) + "depo").digest("hex");
 }
-/* Hash PIN transaksi: sha256(pin + ':' + uid). Klien menghitung format yang sama. */
-function hashPin(pin, uid) {
+
+/*
+ * Hash PIN transaksi — HANYA di server (koleksi userSecrets, Admin SDK).
+ * Format tersimpan: "scrypt$<saltHex>$<hashHex>" (scrypt N=16384, kunci 32 byte).
+ * PIN diikat ke UID agar hash tidak bisa dipindah antar akun.
+ */
+function buatHashPinServer(pin, uid, saltHex) {
+  const salt = saltHex ? Buffer.from(saltHex, "hex") : crypto.randomBytes(16);
+  const turunan = crypto.scryptSync(String(pin) + ":" + String(uid), salt, 32);
+  return "scrypt$" + salt.toString("hex") + "$" + turunan.toString("hex");
+}
+function verifikasiPinServer(pin, uid, tersimpan) {
+  try {
+    const bagian = String(tersimpan || "").split("$");
+    if (bagian.length !== 3 || bagian[0] !== "scrypt") return false;
+    const salt = Buffer.from(bagian[1], "hex");
+    const diharapkan = Buffer.from(bagian[2], "hex");
+    if (diharapkan.length !== 32) return false;
+    const turunan = crypto.scryptSync(String(pin) + ":" + String(uid), salt, 32);
+    return crypto.timingSafeEqual(turunan, diharapkan);
+  } catch (e) {
+    return false;
+  }
+}
+/*
+ * Hash PIN format LAMA (SHA-256 pin:uid) — hanya untuk memverifikasi PIN
+ * pengguna lama saat migrasi ke format server; jangan dipakai menyimpan baru.
+ */
+function hashPinLegacy(pin, uid) {
   return crypto.createHash("sha256").update(String(pin) + ":" + String(uid)).digest("hex");
 }
 
+/* ---------- Idempotensi order ---------- */
+/*
+ * refId transaksi diturunkan secara deterministik dari clientRequestId yang
+ * dibuat klien per tampilan konfirmasi. Panggilan ulang (klik ganda, retry
+ * jaringan) menghasilkan refId yang sama -> dokumen transaksi yang sama,
+ * saldo tidak terpotong dua kali.
+ */
+function refIdDariClientRequestId(uid, clientRequestId) {
+  const h = crypto.createHash("sha256").update(String(uid) + ":" + String(clientRequestId)).digest("hex");
+  return "LP" + h.slice(0, 20).toUpperCase();
+}
+function clientRequestIdValid(v) {
+  return typeof v === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(v);
+}
+/* SKU dipakai sebagai ID dokumen Firestore — tolak karakter jalur. */
+function skuValid(v) {
+  return typeof v === "string" && /^[A-Za-z0-9_.-]{1,64}$/.test(v) && v.indexOf("/") === -1 && v !== "." && v !== "..";
+}
+
 /* ---------- Status Digiflazz ---------- */
-/* Normalisasi status provider menjadi 'Sukses' | 'Pending' | 'Gagal'. */
-function normalisasiStatusDigiflazz(status) {
+/*
+ * Normalisasi status provider menjadi 'Sukses' | 'Pending' | 'Gagal'.
+ * Memakai string status DAN response code (rc) Digiflazz:
+ *   rc "00" -> Sukses, rc "03" -> Pending (sedang diproses),
+ *   rc lain yang terisi = kode penolakan jelas -> Gagal (layak refund).
+ * String status eksplisit ("Sukses"/"Gagal") selalu menang atas rc.
+ */
+function normalisasiStatusDigiflazz(status, rc) {
   const s = String(status || "").toLowerCase();
   if (s.includes("sukses") || s === "success" || s === "berhasil") return "Sukses";
   if (s.includes("gagal") || s === "failed" || s === "error") return "Gagal";
+  const r = rc == null ? "" : String(rc).trim();
+  if (r === "00") return "Sukses";
+  if (r === "03") return "Pending";
+  if (r) return "Gagal";
   return "Pending";
+}
+
+/* ---------- Pascabayar ---------- */
+function angkaPertama(kandidat) {
+  // Nominal rupiah selalu bulat: ambil digitnya saja. Ini juga menafsirkan
+  // string berformat id-ID dengan benar ("98.500" -> 98500, bukan 98,5).
+  for (const v of kandidat) {
+    if (v == null || v === "") continue;
+    const digit = String(v).replace(/[^\d]/g, "");
+    if (!digit) continue;
+    const n = Number(digit);
+    if (isFinite(n) && n > 0) return n;
+  }
+  return 0;
+}
+/*
+ * Normalisasi jawaban inquiry pascabayar Digiflazz (commands "inq-pasca")
+ * menjadi { namaPelanggan, totalTagihan, periode, status, rc, sn }.
+ * Field Digiflazz tersebar di data.* dan data.desc.* — dicari toleran.
+ */
+function normalisasiInquiryPascabayar(d) {
+  d = d || {};
+  const desc = d.desc && typeof d.desc === "object" ? d.desc : {};
+  const total = angkaPertama([
+    d.bill_amount, d.total_bill, d.amount, d.nominal_tagihan, d.tagihan,
+    desc.bill_amount, desc.total_bill, desc.amount, desc.nominal, desc.tagihan,
+    d.price,
+  ]);
+  return {
+    namaPelanggan: String(d.customer_name || desc.customer_name || d.customerName || ""),
+    totalTagihan: Math.round(total),
+    periode: String(d.period || desc.period || d.periode || ""),
+    status: normalisasiStatusDigiflazz(d.status, d.rc),
+    rc: d.rc == null ? "" : String(d.rc),
+    sn: String(d.sn || ""),
+  };
 }
 
 module.exports = {
   formatRupiah,
   hitungHargaJual,
+  hitungTotalPascabayar,
   normalisasiNomor,
   deteksiOperator,
   validasiNomorTujuan,
   buatSignDigiflazz,
   buatSignSaldoDigiflazz,
-  hashPin,
+  buatHashPinServer,
+  verifikasiPinServer,
+  hashPinLegacy,
+  refIdDariClientRequestId,
+  clientRequestIdValid,
+  skuValid,
   normalisasiStatusDigiflazz,
+  normalisasiInquiryPascabayar,
   PREFIX_OPERATOR,
   KATEGORI_HP,
+  KATEGORI_HP_ATAU_ID,
 };

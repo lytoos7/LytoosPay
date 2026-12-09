@@ -6,6 +6,7 @@
  * logika server dan tampilan klien tidak pernah berbeda rumus.
  */
 const assert = require("assert");
+const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const M = require("../functions/lib-murni");
@@ -65,23 +66,108 @@ cek("validasi nomor per kategori", () => {
   assert.strictEqual(M.validasiNomorTujuan("userML123", "game").ok, true);
   assert.strictEqual(M.validasiNomorTujuan("ab", "game").ok, false);
 });
+cek("validasi ewallet & voucher dilonggarkan (ID non-08 diterima)", () => {
+  // Nomor HP tetap jalan untuk e-wallet.
+  assert.strictEqual(M.validasiNomorTujuan("081234567890", "ewallet").ok, true);
+  assert.strictEqual(M.validasiNomorTujuan("+6281234567890", "ewallet").nomor, "081234567890");
+  // ID Maxim / akun non-08 diterima.
+  assert.strictEqual(M.validasiNomorTujuan("MAXDRV-8899", "ewallet").ok, true);
+  // Kode voucher alfanumerik diterima; terlalu pendek ditolak.
+  assert.strictEqual(M.validasiNomorTujuan("VCHR-2026-OK", "voucher").ok, true);
+  assert.strictEqual(M.validasiNomorTujuan("ab", "voucher").ok, false);
+  assert.strictEqual(M.validasiNomorTujuan("kode spasi panjang", "voucher").nomor, "kodespasipanjang");
+});
 cek("tanda tangan Digiflazz = md5(username+apikey+refId)", () => {
   // md5("abc") adalah vektor uji yang dikenal publik.
   assert.strictEqual(M.buatSignDigiflazz("a", "b", "c"), "900150983cd24fb0d6963f7d28e17f72");
   assert.strictEqual(M.buatSignSaldoDigiflazz("a", "b"), M.buatSignDigiflazz("a", "b", "depo"));
 });
-cek("hash PIN konsisten & berbentuk sha256 hex", () => {
-  const h = M.hashPin("123456", "uid-1");
-  assert(/^[0-9a-f]{64}$/.test(h));
-  assert.strictEqual(h, M.hashPin("123456", "uid-1"));
-  assert.notStrictEqual(h, M.hashPin("123456", "uid-2"));
-  assert.notStrictEqual(h, M.hashPin("654321", "uid-1"));
+cek("hash PIN server (scrypt): buat & verifikasi", () => {
+  const salt = "00112233445566778899aabbccddeeff";
+  const h = M.buatHashPinServer("123456", "uid-1", salt);
+  assert(h.startsWith("scrypt$" + salt + "$"), "format hash harus scrypt$salt$hash");
+  assert.strictEqual(M.verifikasiPinServer("123456", "uid-1", h), true);
+  assert.strictEqual(M.verifikasiPinServer("654321", "uid-1", h), false);
+  assert.strictEqual(M.verifikasiPinServer("123456", "uid-2", h), false);
+  assert.strictEqual(M.verifikasiPinServer("123456", "uid-1", "bukan-hash"), false);
+  assert.strictEqual(M.verifikasiPinServer("123456", "uid-1", ""), false);
+  // Salt acak: dua hash untuk PIN sama berbeda, keduanya terverifikasi.
+  const h2 = M.buatHashPinServer("123456", "uid-1");
+  assert.notStrictEqual(h2, h);
+  assert.strictEqual(M.verifikasiPinServer("123456", "uid-1", h2), true);
 });
-cek("normalisasi status provider", () => {
+cek("hash PIN legacy = sha256(pin:uid) untuk migrasi", () => {
+  const harap = crypto.createHash("sha256").update("123456:uid-1").digest("hex");
+  assert.strictEqual(M.hashPinLegacy("123456", "uid-1"), harap);
+});
+cek("normalisasi status provider (string saja)", () => {
   assert.strictEqual(M.normalisasiStatusDigiflazz("Sukses"), "Sukses");
   assert.strictEqual(M.normalisasiStatusDigiflazz("Gagal"), "Gagal");
   assert.strictEqual(M.normalisasiStatusDigiflazz("Pending"), "Pending");
   assert.strictEqual(M.normalisasiStatusDigiflazz(""), "Pending");
+});
+cek("normalisasi status memakai rc Digiflazz", () => {
+  assert.strictEqual(M.normalisasiStatusDigiflazz("", "00"), "Sukses");
+  assert.strictEqual(M.normalisasiStatusDigiflazz("Pending", "00"), "Sukses");
+  assert.strictEqual(M.normalisasiStatusDigiflazz("", "03"), "Pending");
+  assert.strictEqual(M.normalisasiStatusDigiflazz("Pending", "03"), "Pending");
+  // Kode penolakan jelas -> Gagal (layak refund), bukan Pending permanen.
+  assert.strictEqual(M.normalisasiStatusDigiflazz("", "41"), "Gagal");
+  assert.strictEqual(M.normalisasiStatusDigiflazz("Pending", "44"), "Gagal");
+  assert.strictEqual(M.normalisasiStatusDigiflazz("", "45"), "Gagal");
+  // String eksplisit selalu menang atas rc.
+  assert.strictEqual(M.normalisasiStatusDigiflazz("Sukses", "41"), "Sukses");
+  assert.strictEqual(M.normalisasiStatusDigiflazz("Gagal", "00"), "Gagal");
+  // rc kosong / tak dikenal tanpa string -> Pending (aman).
+  assert.strictEqual(M.normalisasiStatusDigiflazz("", ""), "Pending");
+  assert.strictEqual(M.normalisasiStatusDigiflazz("", null), "Pending");
+});
+cek("idempotensi: refId deterministik dari clientRequestId", () => {
+  const a = M.refIdDariClientRequestId("uid-1", "req-abc12345");
+  const b = M.refIdDariClientRequestId("uid-1", "req-abc12345");
+  const c = M.refIdDariClientRequestId("uid-1", "req-lain9999");
+  const d = M.refIdDariClientRequestId("uid-2", "req-abc12345");
+  assert.strictEqual(a, b);
+  assert.notStrictEqual(a, c);
+  assert.notStrictEqual(a, d);
+  assert(/^LP[0-9A-F]{20}$/.test(a), "format refId harus LP + 20 hex besar");
+  assert.strictEqual(M.clientRequestIdValid("req-abc12345"), true);
+  assert.strictEqual(M.clientRequestIdValid("pendek"), false);
+  assert.strictEqual(M.clientRequestIdValid("ada spasi disini"), false);
+  assert.strictEqual(M.clientRequestIdValid(123), false);
+});
+cek("skuValid menolak karakter jalur dokumen", () => {
+  assert.strictEqual(M.skuValid("TSEL25"), true);
+  assert.strictEqual(M.skuValid("PLN-PASCA_1"), true);
+  assert.strictEqual(M.skuValid("a/b"), false);
+  assert.strictEqual(M.skuValid(".."), false);
+  assert.strictEqual(M.skuValid(""), false);
+});
+cek("normalisasi inquiry pascabayar Digiflazz", () => {
+  const n1 = M.normalisasiInquiryPascabayar({ customer_name: "BUDI SANTOSO", bill_amount: 152500, period: "DES 2026", status: "Sukses", rc: "00", sn: "SN1" });
+  assert.strictEqual(n1.namaPelanggan, "BUDI SANTOSO");
+  assert.strictEqual(n1.totalTagihan, 152500);
+  assert.strictEqual(n1.periode, "DES 2026");
+  assert.strictEqual(n1.status, "Sukses");
+  // Varian desc.* + nominal berformat string ribuan.
+  const n2 = M.normalisasiInquiryPascabayar({ desc: { customer_name: "SITI", bill_amount: "98.500" }, rc: "03" });
+  assert.strictEqual(n2.namaPelanggan, "SITI");
+  assert.strictEqual(n2.totalTagihan, 98500);
+  assert.strictEqual(n2.status, "Pending");
+  // Fallback ke price; jawaban kosong aman.
+  assert.strictEqual(M.normalisasiInquiryPascabayar({ price: 44000 }).totalTagihan, 44000);
+  assert.strictEqual(M.normalisasiInquiryPascabayar(null).totalTagihan, 0);
+  assert.strictEqual(M.normalisasiInquiryPascabayar({ rc: "41" }).status, "Gagal");
+});
+cek("hitung total pascabayar = tagihan + biaya admin bermarkup", () => {
+  const t1 = M.hitungTotalPascabayar(100000, 2500, { tagihan: { tipe: "nominal", nilai: 500 } });
+  assert.strictEqual(t1.biayaAdmin, 3000);
+  assert.strictEqual(t1.totalBayar, 103000);
+  const t2 = M.hitungTotalPascabayar(100000, 2500, { default: { tipe: "persen", nilai: 10 } });
+  assert.strictEqual(t2.biayaAdmin, 2750);
+  assert.strictEqual(t2.totalBayar, 102750);
+  const t3 = M.hitungTotalPascabayar(0, 2500, {});
+  assert.strictEqual(t3.totalBayar, 2500);
 });
 
 console.log("== LP_PURE (klien, dari index.html) ==");
@@ -100,6 +186,11 @@ cek("klien: validasi & deteksi operator sama dengan server", () => {
   ["081234567890", "+6285712345678", "089612345678", "123", ""].forEach((n) => {
     assert.deepStrictEqual(K.validasiNomorTujuan(n, "pulsa"), M.validasiNomorTujuan(n, "pulsa"));
     assert.deepStrictEqual(K.deteksiOperator(n), M.deteksiOperator(n));
+  });
+});
+cek("klien: validasi ewallet & voucher sama dengan server", () => {
+  [["081234567890", "ewallet"], ["+6281234567890", "ewallet"], ["MAXDRV-8899", "ewallet"], ["VCHR-2026-OK", "voucher"], ["ab", "voucher"], ["kode spasi panjang", "voucher"]].forEach(([n, k]) => {
+    assert.deepStrictEqual(K.validasiNomorTujuan(n, k), M.validasiNomorTujuan(n, k), n + "/" + k);
   });
 });
 

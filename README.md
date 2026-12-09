@@ -21,6 +21,10 @@ build, siap tayang di GitHub Pages, dan dapat dipasang sebagai aplikasi
   dari nomor tujuan, harga jual transparan (modal + markup).
 - Pembelian aman: konfirmasi rincian → PIN transaksi 6 digit → diproses
   server (`digiflazzBridge`) → status Sukses/Pending/Gagal + SN asli.
+  Order bersifat idempoten: klik ganda / retry tidak memotong saldo dua kali.
+- Tagihan pascabayar dua tahap: **Cek Tagihan** menampilkan nama pelanggan,
+  total tagihan asli, dan biaya admin → konfirmasi → **Bayar** memotong
+  saldo sebesar total tagihan + biaya admin (markup kategori tagihan).
 - Deposit saldo: buat permintaan → transfer/QRIS → tandai sudah bayar →
   admin menyetujui → saldo masuk. Minimal Rp 10.000.
 - Riwayat & struk digital tersimpan di server (Firestore), dapat dibagikan
@@ -43,9 +47,14 @@ build, siap tayang di GitHub Pages, dan dapat dipasang sebagai aplikasi
 Saldo **tidak bisa ditulis dari klien** — diatur di `firestore.rules`:
 
 - `users/{uid}`: pemilik hanya boleh mengubah field profil (`nama`,
-  `username`, `gender`, `alamat`, `pinHash`, `fotoUrl`); rules mengunci
+  `username`, `gender`, `alamat`, `fotoUrl`); rules mengunci
   nilai `saldo` agar tidak berubah oleh tulis klien mana pun. Akun baru
   hanya boleh lahir dengan saldo 0.
+- `userSecrets/{uid}`: hash PIN transaksi (scrypt) — klien tidak punya
+  akses sama sekali; hanya Cloud Function. Ganti PIN wajib PIN lama;
+  5× salah PIN mengunci verifikasi selama 15 menit.
+- `config/public`: ringkasan aman yang boleh dibaca tanpa login
+  (`waAdmin`, `providerLive`) untuk tombol WhatsApp landing & status demo.
 - `deposits/{id}`: pengguna membuat permintaan berstatus `pending`
   (nominal Rp 10.000–10.000.000) dan hanya boleh menandai "sudah bayar".
   Perubahan status hanya oleh Cloud Function saat admin approve/reject.
@@ -57,20 +66,30 @@ Saldo **tidak bisa ditulis dari klien** — diatur di `firestore.rules`:
   potong saat order, refund saat provider menyatakan gagal, tambah saat
   deposit disetujui. Semua tercatat di koleksi `transactions`/`deposits`.
 
-PIN transaksi disimpan sebagai hash SHA-256 dari `pin:uid` — PIN asli
-tidak pernah disimpan.
+PIN transaksi disimpan sebagai hash **scrypt** di server (`userSecrets`),
+diverifikasi hanya oleh Cloud Function — PIN asli tidak pernah disimpan
+dan hash-nya tidak pernah dikirim ke aplikasi klien. (PIN lama format
+SHA-256 dari versi sebelumnya diverifikasi sekali lalu otomatis
+dimigrasikan ke format server saat transaksi pertama.)
 
 ## Arsitektur
 
 - `index.html` — seluruh aplikasi (tampilan, gaya, logika klien).
-- `functions/` — Cloud Functions `digiflazzBridge` (callable: order,
-  cekStatus, approveDeposit, rejectDeposit, saldoProvider) dan
-  `digiflazzWebhook` (callback Digiflazz, verifikasi HMAC-SHA1).
+- `app-config.js` — konfigurasi Firebase web (terpisah dari kode;
+  pembeli menggantinya dengan proyek Firebase sendiri).
+- `functions/` — Cloud Functions v2 (Node.js 20) `digiflazzBridge`
+  (callable: order, cekTagihan, bayarTagihan, cekStatus, cekPin, aturPin,
+  approveDeposit, rejectDeposit, saldoProvider) dan `digiflazzWebhook`
+  (callback Digiflazz, verifikasi HMAC-SHA1).
   Lihat `functions/README.md` untuk langkah deploy. Menggantikan jembatan
   Google Apps Script lama (sudah tidak dipakai).
 - `firestore.rules` — aturan akses + model keamanan saldo di atas.
+- `firestore.indexes.json` — indeks komposit (uid + dibuatPada desc)
+  untuk riwayat transaksi & deposit.
+- `scripts/seed-products.js` — isi katalog Firestore dari
+  `data/products.json` memakai Admin SDK (ID dokumen = SKU).
 - `manifest.webmanifest`, `sw.js`, `icon-pwa/` — lapisan PWA.
-- `data/products.json` — benih katalog (306 produk; ID dokumen = SKU).
+- `data/products.json` — benih katalog (308 produk; ID dokumen = SKU).
 - `tests/smoke.test.js` — uji asap fungsi murni: `node tests/smoke.test.js`.
 - `logo/`, `icon/`, `banner*.png` — aset gambar.
 
@@ -96,8 +115,8 @@ aman didemokan/dijual sebelum pemilik punya akun Digiflazz.
 1. **Upgrade Firebase ke plan Blaze** — syarat Cloud Functions. Tanpa
    Blaze, Auth + Firestore + Pages tetap jalan tetapi tombol beli tidak
    dapat memproses (fungsi belum ter-deploy).
-2. Deploy: `firebase deploy --only functions,firestore:rules`
-   (detail di `functions/README.md`).
+2. Deploy: `firebase deploy --only functions,firestore`
+   (rules + indeks + functions sekaligus; detail di `functions/README.md`).
 3. **Jadikan diri admin:** Firebase Console → Authentication → salin UID
    akunmu → Firestore → buat dokumen `config/admin` berisi
    `{ uids: ["UID-KAMU"] }`. Setelah itu Panel Admin muncul di menu Profil
@@ -114,6 +133,46 @@ aman didemokan/dijual sebelum pemilik punya akun Digiflazz.
    `https://us-central1-lytoospay-66a22.cloudfunctions.net/digiflazzWebhook`
    dengan secret yang sama seperti di Pengaturan.
 
+## Panduan instalasi pembeli (proyek Firebase sendiri)
+
+Untuk memakai LytoosPay dengan merek & data Anda sendiri:
+
+1. **Buat proyek Firebase** di https://console.firebase.google.com
+   (plan Blaze diperlukan agar Cloud Functions bisa berjalan).
+2. **Aktifkan Authentication** → Sign-in method: **Google**, **Facebook**
+   (isi App ID/Secret aplikasi Facebook Anda), dan **Phone**.
+3. **Buat Firestore Database** (mode produksi).
+4. **Daftarkan Web App** di Project settings → Your apps → Web, lalu salin
+   seluruh nilai konfigurasinya ke **`app-config.js`** (ganti nilai bawaan
+   proyek demo penjual di berkas itu).
+5. **Deploy backend** dari folder repo ini:
+   ```bash
+   npm install -g firebase-tools
+   firebase login
+   firebase use <project-id-anda>
+   cd functions && npm install && cd ..
+   firebase deploy --only functions,firestore
+   ```
+6. **Isi katalog produk:** unduh kunci service account (Project settings →
+   Service accounts → Generate new private key), lalu:
+   ```bash
+   npm install firebase-admin
+   GOOGLE_APPLICATION_CREDENTIALS=/path/ke/kunci.json node scripts/seed-products.js
+   ```
+   (Jangan pernah membagikan / meng-commit berkas kunci itu.)
+7. **Jadikan diri Anda admin:** masuk ke aplikasi dengan akun Anda →
+   Firebase Console → Authentication → salin UID Anda → Firestore → buat
+   dokumen `config/admin` berisi `{ uids: ["UID-ANDA"] }`. Panel Admin akan
+   muncul di menu Profil.
+8. **Atur pembayaran & provider** di Panel Admin → Pengaturan: rekening/
+   QRIS tujuan deposit, WhatsApp admin, lalu kredensial Digiflazz + mode
+   Live bila sudah punya akun Digiflazz (selama belum, aplikasi berjalan
+   dalam MODE DEMO yang aman untuk dicoba).
+9. **Tayangkan aplikasinya:** repo ini siap GitHub Pages (Settings → Pages
+   → branch `main`), atau hosting statis apa pun — cukup berkas
+   `index.html`, `app-config.js`, `sw.js`, `manifest.webmanifest`, folder
+   `icon/`, `icon-pwa/`, `logo/`, dan `banner*.png`.
+
 ## Menjalankan lokal
 
 ```bash
@@ -124,10 +183,16 @@ node tests/smoke.test.js   # uji asap fungsi murni
 
 ## Database (Firestore)
 
-Koleksi `products` sudah diisi: 308 dokumen (306 dari `data/products.json`
-+ 2 dokumen lama pemilik `s5`, `s10`). Untuk memperbarui massal, sunting
-`data/products.json` lalu impor kembali dengan field `sku`, `nama_produk`,
-`provider`, `kategori`, `harga` (harga modal — harga jual dibentuk markup).
+Koleksi `products` diisi dari `data/products.json` (308 produk) memakai
+`scripts/seed-products.js` — ID dokumen = SKU huruf besar, konsisten.
+(Di deployment lama penjual masih ada 2 dokumen warisan ber-ID huruf kecil
+`s5`, `s10`; aplikasi men-dedupe tampilannya per SKU, dan Panel Admin
+mengedit dokumen lama pada ID yang sama tanpa membuat duplikat.) Untuk
+memperbarui massal, sunting `data/products.json` lalu jalankan seed lagi —
+field: `sku`, `nama_produk`, `provider`, `kategori`, `harga`
+(harga modal — harga jual dibentuk markup; khusus kategori `tagihan`,
+`harga` adalah biaya admin dasar karena nominal tagihan mengikuti
+provider).
 
 > Catatan riwayat: riwayat transaksi versi lama tersimpan di localStorage
 > perangkat dan tidak dimigrasikan; riwayat baru tersimpan di Firestore

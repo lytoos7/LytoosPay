@@ -2,6 +2,20 @@
  {
   "kategori": "pulsa",
   "provider": "telkomsel",
+  "sku": "TSEL5",
+  "nama_produk": "Pulsa Telkomsel 5.000",
+  "harga": 6000
+ },
+ {
+  "kategori": "pulsa",
+  "provider": "telkomsel",
+  "sku": "TSEL10",
+  "nama_produk": "Pulsa Telkomsel 10.000",
+  "harga": 11000
+ },
+ {
+  "kategori": "pulsa",
+  "provider": "telkomsel",
   "sku": "TSEL15",
   "nama_produk": "Pulsa Telkomsel 15.000",
   "harga": 16000
