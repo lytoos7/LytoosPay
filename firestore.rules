@@ -124,7 +124,7 @@ service cloud.firestore {
         && request.resource.data.nama is string
         && request.resource.data.nama.size() <= 100
         && request.resource.data.metode is string
-        && request.resource.data.metode.size() <= 50
+        && request.resource.data.metode.size() <= 120
         && request.resource.data.catatan is string
         && request.resource.data.catatan.size() <= 200
         && request.resource.data.sudahBayar is bool
@@ -139,6 +139,7 @@ service cloud.firestore {
         && request.resource.data.status == 'pending'
         && request.resource.data.uid == resource.data.uid
         && request.resource.data.nominal == resource.data.nominal
+        && request.resource.data.sudahBayar is bool
         && request.resource.data.catatan is string
         && request.resource.data.catatan.size() <= 200
         && request.resource.data.diff(resource.data).affectedKeys()

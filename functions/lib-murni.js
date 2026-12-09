@@ -247,14 +247,48 @@ function tafsirJawabanHttp(statusCode, buf) {
 }
 
 /* ---------- Pascabayar ---------- */
+/*
+ * Tafsir satu string nominal provider menjadi angka.
+ * Aturan (didokumentasikan — angka mentah provider tidak selalu konsisten):
+ *  - "." dan "," dua-duanya ada: format id-ID penuh, titik = ribuan dan
+ *    koma = desimal ("1.234.567,89" -> 1234567.89).
+ *  - Koma saja: koma = desimal ("98500,50" -> 98500.5).
+ *  - Banyak titik: pemisah ribuan id-ID ("1.234.567" -> 1234567).
+ *  - Satu titik: ribuan id-ID HANYA bila tepat 3 digit sesudah titik dan
+ *    bagian bulatnya <= 3 digit ("98.500" -> 98500); selain itu titik adalah
+ *    desimal standar ("100000.00" -> 100000, BUKAN 10000000).
+ */
+function tafsirAngkaString(v) {
+  const s = String(v).replace(/[^\d.,-]/g, "");
+  if (!s) return 0;
+  const titik = (s.match(/\./g) || []).length;
+  const koma = (s.match(/,/g) || []).length;
+  let norm = s;
+  if (titik && koma) {
+    norm = s.replace(/\./g, "").replace(",", ".");
+  } else if (koma) {
+    norm = s.replace(",", ".");
+  } else if (titik > 1) {
+    norm = s.replace(/\./g, "");
+  } else if (titik === 1) {
+    const bagian = s.split(".");
+    if (bagian[1].length === 3 && bagian[0].replace("-", "").length <= 3) {
+      norm = s.replace(".", "");
+    }
+  }
+  const n = Number(norm);
+  return isFinite(n) ? n : 0;
+}
 function angkaPertama(kandidat) {
-  // Nominal rupiah selalu bulat: ambil digitnya saja. Ini juga menafsirkan
-  // string berformat id-ID dengan benar ("98.500" -> 98500, bukan 98,5).
+  // Angka JS dipakai apa adanya; string ditafsir per aturan tafsirAngkaString.
+  // Nominal rupiah pada akhirnya dibulatkan oleh pemanggil (Math.round).
   for (const v of kandidat) {
     if (v == null || v === "") continue;
-    const digit = String(v).replace(/[^\d]/g, "");
-    if (!digit) continue;
-    const n = Number(digit);
+    if (typeof v === "number") {
+      if (isFinite(v) && v > 0) return v;
+      continue;
+    }
+    const n = tafsirAngkaString(v);
     if (isFinite(n) && n > 0) return n;
   }
   return 0;
@@ -334,6 +368,7 @@ module.exports = {
   tafsirJawabanHttp,
   normalisasiInquiryPascabayar,
   sesuaikanTotalPascabayar,
+  angkaPertama,
   RC_TOLAK_FINAL,
   RC_BELUM_FINAL,
   PREFIX_OPERATOR,

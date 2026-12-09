@@ -216,6 +216,24 @@ cek("penjaga modal pascabayar: totalBayar tidak boleh di bawah modal (audit M-03
   assert.strictEqual(kosong.hargaTakLengkap, true);
   assert.strictEqual(kosong.totalBayar, 102500);
 });
+cek("angkaPertama: desimal standar tidak terkalikan 100 (pemolesan terakhir)", () => {
+  // Desimal standar: titik = desimal.
+  assert.strictEqual(M.angkaPertama(["100000.00"]), 100000);
+  assert.strictEqual(M.angkaPertama(["44000.50"]), 44000.5);
+  assert.strictEqual(M.angkaPertama(["98500,50"]), 98500.5);
+  // Ribuan id-ID tetap benar: titik = pemisah ribuan.
+  assert.strictEqual(M.angkaPertama(["98.500"]), 98500);
+  assert.strictEqual(M.angkaPertama(["1.234.567"]), 1234567);
+  assert.strictEqual(M.angkaPertama(["1.234.567,89"]), 1234567.89);
+  // Angka JS apa adanya; kandidat kosong/0 dilewati.
+  assert.strictEqual(M.angkaPertama([44000]), 44000);
+  assert.strictEqual(M.angkaPertama([0, "", null, "150.000"]), 150000);
+  assert.strictEqual(M.angkaPertama([null, ""]), 0);
+  // Lewat normalisasi: price desimal standar terbaca sebagai modal yang benar.
+  const n = M.normalisasiInquiryPascabayar({ bill_amount: "100000.00", price: "102500.00", rc: "00", status: "Sukses" });
+  assert.strictEqual(n.totalTagihan, 100000);
+  assert.strictEqual(n.hargaModal, 102500);
+});
 cek("hitung total pascabayar = tagihan + biaya admin bermarkup", () => {
   const t1 = M.hitungTotalPascabayar(100000, 2500, { tagihan: { tipe: "nominal", nilai: 500 } });
   assert.strictEqual(t1.biayaAdmin, 3000);
@@ -255,6 +273,29 @@ cek("m-05: rules deposits mewajibkan nominal int & batas panjang string", () => 
   assert(sumberRules.indexOf("nominal is int") !== -1);
   assert(sumberRules.indexOf("nama.size() <= 100") !== -1);
   assert(sumberRules.indexOf("catatan.size() <= 200") !== -1);
+});
+cek("pemolesan: batas metode rules 120 selaras klien; update cek sudahBayar bool", () => {
+  assert(sumberRules.indexOf("metode.size() <= 120") !== -1, "rules metode harus <= 120");
+  assert(sumberRules.indexOf("metode.size() <= 50") === -1, "batas lama 50 harus hilang");
+  assert((sumberRules.match(/sudahBayar is bool/g) || []).length >= 2,
+    "sudahBayar is bool wajib di create DAN update");
+  assert(html.indexOf('id="dep-catatan" maxlength="200"') !== -1, "input catatan klien wajib maxlength 200");
+});
+cek("pemolesan: error provider dibungkus HttpsError & pesan disanitasi", () => {
+  assert(sumberFungsi.indexOf('gagal("unavailable", "Provider belum bisa dihubungi saat cek tagihan.') !== -1);
+  assert(sumberFungsi.indexOf('gagal("unavailable", "Provider belum bisa dihubungi saat cek saldo.') !== -1);
+  assert(sumberFungsi.indexOf('"Menunggu konfirmasi provider: " + e.message') === -1,
+    "e.message mentah tidak boleh lagi masuk pesan transaksi");
+  assert(sumberFungsi.indexOf("ringkasPesanProvider(e)") !== -1);
+});
+cek("pemolesan: hargaTakLengkap live ditolak sejak cek tagihan", () => {
+  const blokCek = sumberFungsi.slice(sumberFungsi.indexOf("async function aksiCekTagihan"), sumberFungsi.indexOf("async function aksiBayarTagihan"));
+  assert(blokCek.indexOf("hitung.hargaTakLengkap") !== -1, "aksiCekTagihan harus menolak hargaTakLengkap");
+});
+cek("pemolesan: klien menampilkan pesan server cekStatus & memetakan error auth", () => {
+  assert(html.indexOf("hasil.data.pesan") !== -1, "cekStatusTx harus menampilkan pesan server");
+  assert(html.indexOf("pesanErrorAuth") !== -1, "error Firebase Auth harus dipetakan ke Bahasa Indonesia");
+  assert(html.indexOf("esc(e.message)") === -1 || html.indexOf("loginGoogle") === -1, "login tidak boleh menampilkan e.message mentah");
 });
 
 console.log("== LP_PURE (klien, dari index.html) ==");

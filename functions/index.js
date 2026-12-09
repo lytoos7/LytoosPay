@@ -73,6 +73,15 @@ async function modeLive() {
 function gagal(code, pesan) {
   throw new HttpsError(code, pesan);
 }
+/* Ringkas pesan error provider sebelum ditampilkan ke pengguna / disimpan
+ * di dokumen transaksi (yang tercetak di struk): buang tag HTML (jawaban
+ * 502/503 provider bisa berupa halaman HTML), rapikan spasi, batasi panjang. */
+function ringkasPesanProvider(e) {
+  let s = String((e && e.message) || e || "");
+  s = s.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  if (s.length > 120) s = s.slice(0, 120) + "…";
+  return s || "gangguan jaringan";
+}
 
 /* POST JSON memakai https bawaan Node (tanpa dependensi tambahan). */
 function postJson(url, body, timeoutMs) {
@@ -361,7 +370,7 @@ async function aksiOrder(uid, data) {
   } catch (e) {
     // Provider tidak menjawab: status tetap Pending (saldo TIDAK direfund —
     // transaksi bisa saja sebenarnya terkirim). Pengguna/admin dapat Cek Status.
-    await txRef.update({ pesan: "Menunggu konfirmasi provider: " + e.message, diperbaruiPada: TS() }).catch(() => {});
+    await txRef.update({ pesan: "Menunggu konfirmasi provider: " + ringkasPesanProvider(e), diperbaruiPada: TS() }).catch(() => {});
     const snap = await txRef.get();
     return { ok: true, transaksi: ringkasTx(refId, snap.data()) };
   }
@@ -393,7 +402,14 @@ async function aksiCekTagihan(uid, data) {
     namaPelanggan = "Pelanggan Demo (simulasi)";
     periode = "Periode berjalan (demo)";
   } else {
-    const d = await panggilTransaksiDigiflazz(provider, produk.sku, tujuan, inqId, "inq-pasca");
+    // Kegagalan jaringan/provider dibungkus HttpsError agar klien menerima
+    // pesan Bahasa Indonesia yang jelas, bukan error mentah "INTERNAL".
+    let d;
+    try {
+      d = await panggilTransaksiDigiflazz(provider, produk.sku, tujuan, inqId, "inq-pasca");
+    } catch (e) {
+      gagal("unavailable", "Provider belum bisa dihubungi saat cek tagihan. Coba lagi sebentar lagi.");
+    }
     const n = M.normalisasiInquiryPascabayar(d);
     if (n.status === "Gagal") {
       gagal("unavailable", "Provider menolak cek tagihan" + (n.rc ? " (rc " + n.rc + ")" : "") + ": " + (d.message || "nomor pelanggan tidak ditemukan / tagihan tidak tersedia."));
@@ -412,6 +428,12 @@ async function aksiCekTagihan(uid, data) {
   // menutup selisihnya. Mode demo: modal = totalTagihan itu sendiri.
   const dasar = M.hitungTotalPascabayar(totalTagihan, produk.harga, appCfg.markup || {});
   const hitung = M.sesuaikanTotalPascabayar(dasar, live ? hargaModalProvider : totalTagihan);
+  // Harga modal provider tidak terbaca pada inquiry LIVE: tolak sejak cek
+  // tagihan (bukan menunggu pengguna sampai tahap bayar) — penjaga yang sama
+  // tetap dipertahankan di aksiBayarTagihan.
+  if (live && hitung.hargaTakLengkap) {
+    gagal("unavailable", "Data harga provider untuk tagihan ini tidak lengkap, jadi cek tagihan ditahan demi keamanan. Coba lagi sebentar lagi, atau hubungi admin.");
+  }
   await db.doc("inquiries/" + inqId).set({
     uid: uid, sku: produk.sku,
     namaProduk: produk.nama_produk || produk.sku,
@@ -536,7 +558,7 @@ async function aksiBayarTagihan(uid, data) {
     const tx = await terapkanStatus(refId, status, d.sn || "", d.message || "", d.rc || "");
     return { ok: true, transaksi: ringkasTx(refId, tx) };
   } catch (e) {
-    await txRef.update({ pesan: "Menunggu konfirmasi provider: " + e.message, diperbaruiPada: TS() }).catch(() => {});
+    await txRef.update({ pesan: "Menunggu konfirmasi provider: " + ringkasPesanProvider(e), diperbaruiPada: TS() }).catch(() => {});
     const snap = await txRef.get();
     return { ok: true, transaksi: ringkasTx(refId, snap.data()) };
   }
@@ -568,7 +590,7 @@ async function aksiCekStatus(uid, data) {
     return {
       ok: true,
       transaksi: ringkasTx(refId, kini.exists ? kini.data() : tx),
-      pesan: "Provider belum bisa dihubungi (" + e.message + "). Status terakhir dipertahankan — coba lagi sebentar lagi.",
+      pesan: "Provider belum bisa dihubungi (" + ringkasPesanProvider(e) + "). Status terakhir dipertahankan — coba lagi sebentar lagi.",
     };
   }
   const status = M.normalisasiStatusDigiflazz(d.status, d.rc);
@@ -656,11 +678,18 @@ async function aksiSaldoProvider(uid) {
     return { ok: true, live: false, pesan: "Provider belum dikonfigurasi — aplikasi berjalan dalam MODE DEMO." };
   }
   // Endpoint cek saldo Digiflazz WAJIB memakai cmd "deposit".
-  const hasil = await postJson(URL_SALDO, {
-    cmd: "deposit",
-    username: provider.username,
-    sign: M.buatSignSaldoDigiflazz(provider.username, provider.apiKey),
-  });
+  // Kegagalan jaringan/provider dibungkus HttpsError (pesan Bahasa
+  // Indonesia), bukan error mentah "INTERNAL" ke klien.
+  let hasil;
+  try {
+    hasil = await postJson(URL_SALDO, {
+      cmd: "deposit",
+      username: provider.username,
+      sign: M.buatSignSaldoDigiflazz(provider.username, provider.apiKey),
+    });
+  } catch (e) {
+    gagal("unavailable", "Provider belum bisa dihubungi saat cek saldo. Coba lagi sebentar lagi.");
+  }
   const d = (hasil && hasil.data) || null;
   if (!d) gagal("unavailable", "Provider tidak mengembalikan data saldo. Coba lagi sebentar lagi.");
   const rc = d.rc == null ? "" : String(d.rc);

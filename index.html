@@ -294,6 +294,7 @@
         .receipt-logo { font-size: 18px; font-weight: 800; color: var(--primary); letter-spacing: 0.5px; }
         .receipt-status-badge { display: inline-block; background: rgba(40, 167, 69, 0.15); color: var(--success); padding: 4px 12px; border-radius: 12px; font-size: 11px; font-weight: 700; margin-top: 8px; text-transform: uppercase; }
         .receipt-body { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+        #st-pasca-rows { flex-direction: column; gap: 12px; }
         .receipt-row { display: flex; justify-content: space-between; font-size: 12px; gap: 12px; }
         .r-label { color: var(--text-muted); }
         .r-val { font-weight: 600; color: var(--text-dark); text-align: right; max-width: 65%; word-break: break-word; }
@@ -651,7 +652,7 @@
             <div class="form-group"><label>Nominal Lain (Rp)</label><input type="number" id="dep-nominal" min="10000" step="1000" placeholder="Contoh: 75000" oninput="document.querySelectorAll('#dep-chip-nominal button').forEach(b=>b.classList.remove('aktif'))"></div>
             <div style="font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:8px;">METODE PEMBAYARAN</div>
             <div id="dep-metode-list"></div>
-            <div class="form-group"><label>Catatan (opsional)</label><input type="text" id="dep-catatan" placeholder="Contoh: transfer dari BRI a.n. Budi, jam 19.30"></div>
+            <div class="form-group"><label>Catatan (opsional)</label><input type="text" id="dep-catatan" maxlength="200" placeholder="Contoh: transfer dari BRI a.n. Budi, jam 19.30"></div>
             <button class="lp-btn-primary" style="margin-top:2px;" onclick="kirimDeposit()">Buat Permintaan Top Up</button>
             <p style="font-size:11.5px; color:var(--text-muted); line-height:1.6; margin-top:12px;">Cara kerja: buat permintaan → transfer sesuai nominal ke metode di atas → kembali ke sini dan tekan <b>"Saya Sudah Bayar"</b> pada permintaanmu → admin memverifikasi → saldo masuk. Jangan transfer sebelum membuat permintaan agar mudah dicocokkan.</p>
             <div class="section-title" style="margin: 22px 0 8px 0;">Permintaan Saya</div>
@@ -1238,13 +1239,35 @@ function validasiNomorTujuan(nomor, kategori) {
         if (!code) { lpToast("Masukkan kode OTP!", "error"); return; }
         confirmationResultObj.confirm(code).catch(() => lpToast("Kode OTP salah atau sudah kedaluwarsa.", "error"));
     }
-    function loginGoogle() { auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e => lpInfo({ icon: "error", fa: "fa-circle-exclamation", title: "Login Google Gagal", message: esc(e.message), buttonText: "Tutup" })); }
-    function loginFacebook() { auth.signInWithPopup(new firebase.auth.FacebookAuthProvider()).catch(e => lpInfo({ icon: "error", fa: "fa-circle-exclamation", title: "Login Facebook Gagal", message: esc(e.message), buttonText: "Tutup" })); }
+    /* Petakan kode error Firebase Auth ke pesan Bahasa Indonesia yang
+       manusiawi — jangan tampilkan e.message mentah (Inggris + kode internal). */
+    function pesanErrorAuth(e) {
+        const kode = (e && e.code) || "";
+        const peta = {
+            "auth/popup-closed-by-user": "Jendela login ditutup sebelum selesai. Silakan coba lagi.",
+            "auth/cancelled-popup-request": "Permintaan login sebelumnya masih berjalan. Tunggu sebentar lalu coba lagi.",
+            "auth/popup-blocked": "Popup login diblokir browser. Izinkan popup untuk situs ini, lalu coba lagi.",
+            "auth/network-request-failed": "Koneksi internet bermasalah. Periksa jaringanmu, lalu coba lagi.",
+            "auth/account-exists-with-different-credential": "Email ini sudah terdaftar dengan cara login lain. Coba cara login yang biasa kamu pakai.",
+            "auth/credential-already-in-use": "Kredensial ini sudah dipakai akun lain.",
+            "auth/unauthorized-domain": "Domain aplikasi belum diizinkan untuk login. Hubungi admin.",
+            "auth/operation-not-allowed": "Metode login ini belum diaktifkan. Hubungi admin.",
+            "auth/user-disabled": "Akun ini dinonaktifkan. Hubungi admin.",
+            "auth/too-many-requests": "Terlalu banyak percobaan login. Tunggu beberapa menit, lalu coba lagi.",
+            "auth/internal-error": "Terjadi gangguan di layanan login. Coba lagi sebentar lagi."
+        };
+        return peta[kode] || "Login gagal. Silakan coba lagi.";
+    }
+    function loginGoogle() { auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e => lpInfo({ icon: "error", fa: "fa-circle-exclamation", title: "Login Google Gagal", message: esc(pesanErrorAuth(e)), buttonText: "Tutup" })); }
+    function loginFacebook() { auth.signInWithPopup(new firebase.auth.FacebookAuthProvider()).catch(e => lpInfo({ icon: "error", fa: "fa-circle-exclamation", title: "Login Facebook Gagal", message: esc(pesanErrorAuth(e)), buttonText: "Tutup" })); }
     async function logoutAkun() { const ok = await lpConfirm({ title: "Keluar Akun", message: "Yakin ingin keluar dari LytoosPay?", confirmText: "Ya, Keluar" }); if (ok) auth.signOut(); }
 
     let _profilDibuat = false;
     auth.onAuthStateChanged((user) => {
         if (user) {
+            // Lepas listener sesi sebelumnya dulu (mis. ganti akun tanpa muat
+            // ulang) agar tidak ada listener ganda / sisa akun lama.
+            lepasSemuaListener();
             LP.user = user;
             document.getElementById('page-login').classList.remove('active');
 
@@ -1337,6 +1360,7 @@ function validasiNomorTujuan(nomor, kategori) {
             navigasiTab('home');
         } else {
             lepasSemuaListener();
+            _profilDibuat = false;
             LP.user = null; LP.profil = null; LP.isAdmin = false; LP.hasPin = false;
             LP.transaksi = []; LP.depositSaya = [];
             document.querySelectorAll('.app-container > .page').forEach(p => p.classList.remove('active'));
@@ -1745,7 +1769,11 @@ function validasiNomorTujuan(nomor, kategori) {
         lpProcessing(true, "Mengecek status ke provider...");
         try {
             const hasil = await bridge({ action: 'cekStatus', refId: refId });
-            lpToast("Status diperbarui.", "success");
+            // Server bisa menjawab ok tapi membawa pesan (mis. provider gagal
+            // dihubungi, status lama dipertahankan): tampilkan pesan itu,
+            // jangan mengklaim sukses.
+            if (hasil.data && hasil.data.pesan) lpToast(hasil.data.pesan, "info");
+            else lpToast("Status diperbarui.", "success");
             return (hasil.data && hasil.data.transaksi) || null;
         } catch (err) {
             lpToast((err && err.message) || "Gagal mengecek status.", "error");
@@ -1794,7 +1822,7 @@ function validasiNomorTujuan(nomor, kategori) {
             totalTagihan: Number(item.totalTagihan) || 0,
             biayaAdmin: Number(item.biayaAdmin) || 0
         } : null;
-        document.getElementById('st-pasca-rows').style.display = pasca ? 'block' : 'none';
+        document.getElementById('st-pasca-rows').style.display = pasca ? 'flex' : 'none';
         if (pasca) {
             document.getElementById('st-pelanggan').innerText = window._strukPasca.namaPelanggan;
             document.getElementById('st-periode').innerText = window._strukPasca.periode;
@@ -1904,7 +1932,10 @@ function validasiNomorTujuan(nomor, kategori) {
         if (nominal < 10000) { lpToast("Nominal top up minimal Rp 10.000.", "error"); return; }
         if (nominal > 10000000) { lpToast("Nominal top up maksimal Rp 10.000.000 per permintaan.", "error"); return; }
         if (!_depMetode) { lpToast("Pilih metode pembayaran dulu.", "error"); return; }
+        // Selaras dengan firestore.rules: metode maks 120, catatan maks 200.
+        if (_depMetode.length > 120) { lpToast("Metode pembayaran yang dipilih terlalu panjang (maks 120 karakter). Hubungi admin untuk memperbaikinya.", "error"); return; }
         const catatan = document.getElementById('dep-catatan').value.trim();
+        if (catatan.length > 200) { lpToast("Catatan terlalu panjang (maks 200 karakter). Persingkat dulu ya.", "error"); return; }
         const yakin = await lpConfirm({ title: "Buat Permintaan Top Up", rows: [["Nominal", formatRupiah(nominal)], ["Metode", _depMetode]], message: "Setelah permintaan dibuat, transfer sesuai nominal lalu tandai 'Saya Sudah Bayar' pada daftar di bawah.", confirmText: "Buat Permintaan" });
         if (!yakin) return;
         try {
@@ -2155,6 +2186,11 @@ function validasiNomorTujuan(nomor, kategori) {
         } catch (e) { /* pengaturan gagal dimuat; form tetap bisa diisi manual */ }
     }
     async function simpanPengaturanBayar() {
+        // Tiap baris rekening menjadi "metode" deposit pengguna; rules
+        // membatasi metode maks 120 karakter — tolak sejak di panel admin
+        // agar tidak ada metode yang selalu gagal dipakai pengguna.
+        const barisPanjang = document.getElementById('adm-bayar-teks').value.split("\n").map(s => s.trim()).filter(Boolean).find(b => b.length > 120);
+        if (barisPanjang) { lpToast("Ada baris rekening lebih dari 120 karakter. Persingkat baris itu dulu, lalu simpan lagi.", "error"); return; }
         const pembayaran = {
             rekeningTeks: document.getElementById('adm-bayar-teks').value.trim(),
             qrisUrl: document.getElementById('adm-qris-url').value.trim(),
