@@ -1,21 +1,120 @@
 rules_version = '2';
 
+// ============================================================================
+// LytoosPay — Model keamanan saldo
+// ----------------------------------------------------------------------------
+// PRINSIP: saldo pengguna TIDAK PERNAH bisa ditulis dari klien.
+// Satu-satunya penulis saldo adalah Cloud Function `digiflazzBridge`
+// (Admin SDK melewati rules ini) saat:
+//   - order dibuat        -> saldo dipotong sebesar harga jual,
+//   - provider menyatakan -> saldo dikembalikan (refund),
+//     transaksi Gagal
+//   - admin menyetujui    -> saldo bertambah sebesar nominal deposit.
+//     deposit (approveDeposit)
+//
+// Koleksi:
+//   products/{sku}    katalog; baca: pengguna login; tulis: admin.
+//   config/app        markup harga + info pembayaran; baca: pengguna login;
+//                     tulis: admin.
+//   config/provider   kredensial Digiflazz; baca & tulis: HANYA admin.
+//                     (Cloud Function membacanya lewat Admin SDK.)
+//   config/admin      { uids: [...] } daftar UID admin; get: hanya bila UID
+//                     pemanggil ada di daftar; tulis: admin.
+//   users/{uid}       profil + saldo + pinHash; pemilik boleh membaca dan
+//                     mengubah field PROFIL saja (saldo dikunci rules);
+//                     admin boleh membaca semua.
+//   deposits/{id}     permintaan top up; dibuat pemiliknya berstatus
+//                     'pending'; status hanya berubah oleh Cloud Function
+//                     saat admin approve/reject (klien admin pun tidak bisa
+//                     menulis status secara langsung).
+//   transactions/{id} dibuat & diubah HANYA oleh Cloud Function;
+//                     klien hanya membaca miliknya (admin: semua).
+// ============================================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Katalog produk: boleh dibaca pengguna yang sudah login.
-    // Perubahan katalog hanya lewat Firebase Console / pemilik project.
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/config/admin)
+        && request.auth.uid in get(/databases/$(database)/documents/config/admin).data.get('uids', []);
+    }
+
+    // ---- Katalog produk ----
     match /products/{docId} {
-      allow read: if request.auth != null;
+      allow read: if signedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ---- Konfigurasi aplikasi (markup + pembayaran) ----
+    match /config/app {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // ---- Kredensial provider: rahasia, khusus admin ----
+    match /config/provider {
+      allow read, write: if isAdmin();
+    }
+
+    // ---- Daftar admin ----
+    match /config/admin {
+      // Klien memeriksa keanggotaan dirinya sendiri; daftar hanya terbaca
+      // oleh UID yang memang ada di dalamnya.
+      allow get: if signedIn() && request.auth.uid in resource.data.get('uids', []);
+      allow list: if false;
+      allow write: if isAdmin();
+    }
+
+    // ---- Akun pengguna ----
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      // Akun baru hanya boleh lahir dengan saldo 0.
+      allow create: if signedIn() && request.auth.uid == uid
+        && (!('saldo' in request.resource.data) || request.resource.data.saldo == 0);
+      // Pemilik hanya boleh mengubah field profil; saldo dikunci:
+      // nilai saldo sesudah tulis harus sama persis dengan sebelumnya.
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.get('saldo', 0) == resource.data.get('saldo', 0)
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['nama', 'username', 'gender', 'alamat', 'pinHash', 'fotoUrl']);
+      allow delete: if false;
+    }
+
+    // ---- Permintaan deposit / top up ----
+    match /deposits/{docId} {
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.nominal is number
+        && request.resource.data.nominal >= 10000
+        && request.resource.data.nominal <= 10000000
+        && request.resource.data.keys().hasOnly(['uid', 'nama', 'nominal', 'metode', 'catatan', 'sudahBayar', 'status', 'dibuatPada']);
+      // Pemilik hanya boleh menandai "sudah bayar" / mengubah catatan pada
+      // depositnya yang masih pending. Perubahan status (approved/rejected)
+      // dan penambahan saldo dilakukan Cloud Function, bukan klien.
+      allow update: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && resource.data.status == 'pending'
+        && request.resource.data.status == 'pending'
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.nominal == resource.data.nominal
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['sudahBayar', 'catatan']);
+      allow delete: if isAdmin();
+    }
+
+    // ---- Transaksi PPOB: hanya Cloud Function yang menulis ----
+    match /transactions/{docId} {
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
       allow write: if false;
     }
 
-    // Data akun (saldo & profil): hanya pemilik akun yang bersangkutan.
-    match /users/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
-    }
-
-    // Koleksi lain: tertutup.
+    // ---- Sisanya tertutup ----
     match /{document=**} {
       allow read, write: if false;
     }

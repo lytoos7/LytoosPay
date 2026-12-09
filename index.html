@@ -2,20 +2,44 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>LytoosPay</title>
-    <!-- Favicon sudah diarahkan ke folder logo -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>LytoosPay — Agen Pulsa, Paket Data, Token PLN & PPOB 24 Jam</title>
+    <meta name="description" content="LytoosPay adalah aplikasi agen pulsa dan PPOB: pulsa, paket data, token PLN, top up e-wallet, bayar tagihan, dan voucher game. Transaksi cepat, aman dengan PIN, buka 24 jam.">
+    <meta name="keywords" content="agen pulsa, ppob, token pln, paket data, top up ewallet, bayar tagihan, voucher game, lytoospay">
+    <meta name="author" content="LytoosPay">
+    <meta name="robots" content="index, follow">
+    <!-- Open Graph -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="LytoosPay">
+    <meta property="og:title" content="LytoosPay — Agen Pulsa & PPOB 24 Jam">
+    <meta property="og:description" content="Pulsa, paket data, token PLN, e-wallet, tagihan, dan voucher game dalam satu aplikasi. Cepat, aman, dan bisa dipasang di HP seperti aplikasi biasa.">
+    <meta property="og:image" content="icon-pwa/icon-512.png">
+    <meta property="og:locale" content="id_ID">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="LytoosPay — Agen Pulsa & PPOB 24 Jam">
+    <meta name="twitter:description" content="Satu aplikasi untuk semua isi ulang dan tagihan. Aman dengan PIN transaksi, buka 24 jam.">
+    <meta name="twitter:image" content="icon-pwa/icon-512.png">
+    <!-- PWA -->
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#6f42c1">
+    <link rel="apple-touch-icon" href="icon-pwa/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="LytoosPay">
     <link rel="icon" href="logo/logo-lytoospay.png" type="image/png">
-    
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
+
     <style>
         :root {
             --primary: #6f42c1;
+            --primary-dark: #5a32a3;
             --primary-light: #f1ebfc;
             --success: #28a745;
             --danger: #dc3545;
+            --warning: #dd6b20;
             --text-dark: #2d3748;
             --text-muted: #718096;
             --bg-light: #f7fafc;
@@ -42,28 +66,29 @@
             max-width: 450px;
             background: #ffffff;
             min-height: 100vh;
+            min-height: 100dvh;
             display: flex;
             flex-direction: column;
             position: relative;
             box-shadow: 0 10px 25px rgba(0,0,0,0.15);
-            padding-bottom: 70px; 
+            padding-bottom: calc(70px + env(safe-area-inset-bottom));
             overflow-x: hidden;
         }
 
         /* HEADER & NAVIGASI */
-        .main-header { 
-            background: linear-gradient(135deg, var(--primary), #5a32a3); 
-            color: white; 
-            padding: 20px 20px 45px 20px; 
-            border-bottom-left-radius: 25px; 
-            border-bottom-right-radius: 25px; 
-            display: flex; 
-            align-items: center; 
+        .main-header {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            padding: calc(20px + env(safe-area-inset-top)) 20px 45px 20px;
+            border-bottom-left-radius: 25px;
+            border-bottom-right-radius: 25px;
+            display: flex;
+            align-items: center;
             gap: 12px;
         }
         .header-sub {
             background: #ffffff;
-            padding: 15px 20px;
+            padding: calc(15px + env(safe-area-inset-top)) 20px 15px;
             display: flex;
             align-items: center;
             border-bottom: 1px solid var(--border-color);
@@ -85,6 +110,7 @@
             font-size: 14px;
             transition: 0.2s;
             margin-right: 15px;
+            flex-shrink: 0;
         }
         .btn-back-modern:active { transform: scale(0.9); }
         .header-sub h3 { font-size: 16px; font-weight: 700; color: var(--text-dark); }
@@ -106,6 +132,8 @@
         .balance-amount { font-size: 20px; font-weight: 700; color: var(--text-dark); }
         .w-btn { border: none; background: var(--bg-light); padding: 8px; border-radius: 8px; font-size: 11px; font-weight: 600; color: var(--primary); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: 0.2s; }
         .w-btn:active { background: var(--primary-light); }
+        .demo-banner { display: none; margin: 0 20px 15px; background: #fff8e6; border: 1px solid #f0d48a; color: #8a6d1a; font-size: 11.5px; font-weight: 600; padding: 10px 12px; border-radius: 10px; line-height: 1.5; }
+        .demo-banner.show { display: block; }
 
         /* BANNER SLIDER */
         .banner-container { margin: 0 20px 20px 20px; overflow: hidden; border-radius: 12px; position: relative; height: 130px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
@@ -118,33 +146,71 @@
         .menu-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 0 20px 15px 20px; }
         .menu-item { display: flex; flex-direction: column; align-items: center; text-align: center; cursor: pointer; transition: 0.1s; }
         .menu-item:active { transform: scale(0.92); }
-        
-        /* Memaksa semua gambar di menu menjadi rapi dan kotak */
         .icon-box { width: 45px; height: 45px; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.05); margin-bottom: 6px; }
         .icon-box img, .sub-item-icon img { width: 100% !important; height: 100% !important; object-fit: cover !important; display: block; }
-        
         .menu-item span { font-size: 11px; font-weight: 500; color: var(--text-dark); line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
         /* PENGELOLAAN HALAMAN (PAGES) */
-        .page { display: none; width: 100%; height: 100%; }
+        .page { display: none; width: 100%; }
         .page.active { display: block; animation: slideIn 0.25s ease-out; }
         @keyframes slideIn { from { transform: translateX(30px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
 
-        /* HALAMAN LOGIN */
-        #page-login { background: white; z-index: 200; position: absolute; top:0; left:0; min-height: 100vh; padding: 30px; text-align: center; display: none; flex-direction: column; justify-content: center; }
+        /* ===== LANDING PUBLIK / LOGIN ===== */
+        #page-login { background: white; z-index: 200; position: absolute; top:0; left:0; min-height: 100vh; min-height: 100dvh; display: none; flex-direction: column; overflow-y: auto; }
         #page-login.active { display: flex; }
+        .landing-hero { background: linear-gradient(150deg, var(--primary), var(--primary-dark)); color: #fff; padding: calc(34px + env(safe-area-inset-top)) 26px 30px; text-align: center; border-bottom-left-radius: 28px; border-bottom-right-radius: 28px; }
+        .landing-hero img { width: 84px; border-radius: 20px; margin-bottom: 14px; box-shadow: 0 10px 24px rgba(0,0,0,0.25); }
+        .landing-hero h1 { font-size: 23px; font-weight: 800; line-height: 1.25; margin-bottom: 8px; }
+        .landing-hero p { font-size: 13px; opacity: 0.92; line-height: 1.6; margin-bottom: 18px; }
+        .landing-badges { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+        .landing-badges span { background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.3); padding: 5px 11px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+        .landing-sec { padding: 24px 26px 4px; }
+        .landing-sec h2 { font-size: 16px; font-weight: 800; margin-bottom: 6px; }
+        .landing-sec > p { font-size: 12.5px; color: var(--text-muted); line-height: 1.65; margin-bottom: 14px; }
+        .fitur-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
+        .fitur-card { border: 1px solid var(--border-color); border-radius: 12px; padding: 13px; background: #fff; }
+        .fitur-card i { font-size: 19px; color: var(--primary); margin-bottom: 7px; display: block; }
+        .fitur-card h4 { font-size: 12.5px; font-weight: 700; margin-bottom: 3px; }
+        .fitur-card p { font-size: 11px; color: var(--text-muted); line-height: 1.5; }
+        .kat-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 8px; }
+        .kat-chips span { background: var(--primary-light); color: var(--primary); font-size: 11.5px; font-weight: 700; padding: 6px 12px; border-radius: 999px; }
+        .langkah { display: flex; gap: 12px; margin-bottom: 13px; }
+        .langkah .no { width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%; background: var(--primary); color: #fff; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+        .langkah h4 { font-size: 13px; font-weight: 700; margin-bottom: 2px; }
+        .langkah p { font-size: 12px; color: var(--text-muted); line-height: 1.55; }
+        .faq-item { border: 1px solid var(--border-color); border-radius: 10px; margin-bottom: 8px; overflow: hidden; }
+        .faq-item summary { padding: 12px 14px; font-size: 12.5px; font-weight: 700; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+        .faq-item summary::-webkit-details-marker { display: none; }
+        .faq-item summary i { color: var(--primary); font-size: 11px; }
+        .faq-item p { padding: 0 14px 13px; font-size: 12px; color: var(--text-muted); line-height: 1.65; }
+        .login-box { padding: 20px 26px 6px; }
+        .login-box h2 { font-size: 16px; font-weight: 800; text-align: center; margin-bottom: 4px; }
+        .login-box > p { font-size: 12px; color: var(--text-muted); text-align: center; margin-bottom: 16px; }
         .auth-btn { width: 100%; padding: 14px; border-radius: 10px; border: 1px solid var(--border-color); background: white; font-size: 14px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 12px; transition: 0.2s; }
         .auth-btn:hover { background: var(--bg-light); }
         .auth-btn.btn-google { color: #db4437; border-color: #db4437; }
         .auth-btn.btn-facebook { color: #4267B2; border-color: #4267B2; }
         .auth-btn.btn-phone { color: var(--success); border-color: var(--success); }
-        
-        .phone-login-box { margin-top: 15px; padding: 15px; border: 1px solid var(--border-color); border-radius: 10px; display: none; }
-        .phone-login-box input { width: 100%; padding: 12px; border: 1px solid #cbd5e0; border-radius: 8px; margin-bottom: 10px; outline:none; }
+        .auth-btn.btn-wa { color: #128c4b; border-color: #128c4b; }
+        .phone-login-box { margin-top: 5px; padding: 15px; border: 1px solid var(--border-color); border-radius: 10px; display: none; }
+        .phone-login-box input { width: 100%; padding: 12px; border: 1px solid #cbd5e0; border-radius: 8px; margin-bottom: 10px; outline:none; font-size: 14px; }
         .phone-login-box input:focus { border-color: var(--primary); }
         .phone-login-box button { width: 100%; padding: 12px; background: var(--success); color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
+        .site-footer { margin-top: 26px; background: #241640; color: #cfc4ea; padding: 26px; padding-bottom: calc(26px + env(safe-area-inset-bottom)); font-size: 12px; line-height: 1.7; }
+        .site-footer .f-brand { color: #fff; font-size: 15px; font-weight: 800; margin-bottom: 4px; }
+        .site-footer a { color: #e6defa; text-decoration: none; font-weight: 600; }
+        .site-footer .f-links { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0; }
+        .site-footer .f-copy { border-top: 1px solid rgba(255,255,255,0.14); padding-top: 12px; font-size: 11px; color: #a794d6; }
 
-        /* HALAMAN PROFIL SUPER BARU */
+        /* HALAMAN TEKS (Bantuan, S&K, Privasi) */
+        .teks-body { padding: 20px 24px 30px; font-size: 13px; line-height: 1.75; color: var(--text-dark); }
+        .teks-body h4 { font-size: 13.5px; font-weight: 800; margin: 18px 0 5px; }
+        .teks-body h4:first-child { margin-top: 0; }
+        .teks-body p, .teks-body li { color: #4a5568; }
+        .teks-body ul, .teks-body ol { padding-left: 18px; }
+        .teks-body .diperbarui { font-size: 11px; color: var(--text-muted); margin-bottom: 14px; }
+
+        /* HALAMAN PROFIL */
         .prof-header-large { text-align: center; padding: 30px 20px 20px; background: linear-gradient(to bottom, var(--primary-light), white); border-bottom: 1px solid var(--border-color); }
         .prof-avatar-large { width: 80px; height: 80px; background: var(--primary); border-radius: 50%; margin: 0 auto 10px; overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 15px rgba(111,66,193,0.3); }
         .prof-tabs { display: flex; background: white; border-bottom: 1px solid var(--border-color); }
@@ -154,41 +220,41 @@
         .p-section.active { display: block; animation: fadeIn 0.3s ease; }
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
-        /* FORM PENGATURAN & DETAIL PROFIL */
+        /* FORM */
         .form-group { margin-bottom: 15px; background: white; padding: 12px; border-radius: 10px; border: 1px solid var(--border-color); }
         .form-group label { display: block; font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; }
         .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 13px; font-weight: 600; outline: none; background: #fdfdfd; }
         .form-group input:focus, .form-group textarea:focus { border-color: var(--primary); }
-        
-        /* TOMBOL TOGGLE SWITCH */
-        .toggle-wrapper { display: flex; justify-content: space-between; align-items: center; }
-        .switch { position: relative; display: inline-block; width: 42px; height: 24px; }
-        .switch input { opacity: 0; width: 0; height: 0; }
-        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #cbd5e0; transition: .4s; border-radius: 24px; }
-        .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
-        input:checked + .slider { background-color: var(--primary); }
-        input:checked + .slider:before { transform: translateX(18px); }
+        .form-group .petunjuk { font-size: 11px; color: var(--text-muted); margin-top: 6px; line-height: 1.5; text-transform: none; font-weight: 500; }
 
         /* LIST ITEM & SUB-KATEGORI */
         .sub-list { padding: 10px 20px; display: flex; flex-direction: column; gap: 10px; }
-        .sub-item-card { background: white; border: 1px solid var(--border-color); padding: 15px; border-radius: 12px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; transition: 0.2s; }
+        .sub-item-card { background: white; border: 1px solid var(--border-color); padding: 15px; border-radius: 12px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; transition: 0.2s; gap: 10px; }
         .sub-item-card:active { background: var(--bg-light); border-color: var(--primary); }
-        .sub-item-left { display: flex; align-items: center; gap: 12px; }
-        .sub-item-icon { width: 40px; height: 40px; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: transparent; overflow: hidden; }
+        .sub-item-card.statis { cursor: default; }
+        .sub-item-card.statis:active { background: white; border-color: var(--border-color); }
+        .sub-item-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+        .sub-item-icon { width: 40px; height: 40px; flex-shrink: 0; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: transparent; overflow: hidden; }
         .sub-item-info h4 { font-size: 14px; font-weight: 600; color: var(--text-dark); margin: 0; }
-        .sub-item-info p { font-size: 11px; color: var(--text-muted); margin: 0; }
+        .sub-item-info p { font-size: 11px; color: var(--text-muted); margin: 0; line-height: 1.45; }
+        .chip-status { font-size: 10px; font-weight: 800; padding: 3px 9px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.3px; white-space: nowrap; }
+        .chip-pending { background: #fdf0e0; color: var(--warning); }
+        .chip-sukses { background: #e6f7ec; color: var(--success); }
+        .chip-gagal { background: #fdecec; color: var(--danger); }
+        .chip-demo { background: #fff3bf; color: #8a6d1a; }
+        .keadaan-kosong { padding: 34px 20px; text-align: center; color: var(--text-muted); font-size: 13px; line-height: 1.6; }
+        .keadaan-kosong i { font-size: 30px; display: block; margin-bottom: 10px; color: #cbd5e0; }
 
         /* INPUT FORM TRANSAKSI & NOMINAL */
         .form-container { padding: 20px; }
-        .input-wrapper { position: relative; margin-bottom: 15px; }
+        .input-wrapper { position: relative; margin-bottom: 8px; }
         .input-wrapper input { width: 100%; padding: 14px 15px 14px 45px; border: 1px solid #cbd5e0; border-radius: 10px; font-size: 15px; font-weight: 600; outline: none; transition: 0.2s; }
         .input-wrapper input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(111, 66, 193, 0.15); }
         .input-wrapper i { position: absolute; left: 15px; top: 16px; color: var(--text-muted); font-size: 16px; }
-        
+        .deteksi-op { font-size: 11.5px; font-weight: 700; color: var(--primary); min-height: 16px; margin-bottom: 8px; }
         .radio-box-container { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
         .radio-tile { border: 1px solid var(--border-color); background: white; padding: 12px; border-radius: 8px; text-align: center; cursor: pointer; font-size: 12px; font-weight: 600; transition: 0.2s; }
         .radio-tile.selected { background: var(--primary-light); border-color: var(--primary); color: var(--primary); }
-
         .nominal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
         .nominal-card { background: white; border: 1px solid var(--border-color); padding: 15px; border-radius: 12px; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; transition: 0.2s; position: relative; }
         .nominal-card:active { border-color: var(--primary); background: var(--primary-light); }
@@ -196,7 +262,31 @@
         .nom-price { font-size: 14px; font-weight: 700; color: var(--success); margin-top: 8px; }
         .nom-code { font-size: 9px; color: var(--text-muted); margin-top: 4px; text-transform: uppercase; }
 
-        /* STRUK TRANSAKSI WATERMARK */
+        /* DEPOSIT */
+        .chip-nominal { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+        .chip-nominal button { border: 1px solid var(--border-color); background: #fff; padding: 9px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 700; color: var(--primary); cursor: pointer; }
+        .chip-nominal button.aktif { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .metode-box { background: #fff; border: 1px solid var(--border-color); border-radius: 10px; padding: 12px; margin-bottom: 12px; font-size: 12.5px; line-height: 1.6; }
+        .metode-box b { color: var(--text-dark); }
+        .metode-box .salin { color: var(--primary); font-weight: 800; cursor: pointer; white-space: nowrap; }
+
+        /* ADMIN */
+        .admin-tabs { display: flex; overflow-x: auto; background: #fff; border-bottom: 1px solid var(--border-color); scrollbar-width: none; }
+        .admin-tabs::-webkit-scrollbar { display: none; }
+        .a-tab { padding: 13px 15px; font-size: 12.5px; font-weight: 700; color: var(--text-muted); cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
+        .a-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+        .a-section { display: none; padding: 16px 20px 26px; background: #f9f9f9; }
+        .a-section.active { display: block; animation: fadeIn 0.3s ease; }
+        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 6px; }
+        .stat-card { background: #fff; border: 1px solid var(--border-color); border-radius: 12px; padding: 14px; }
+        .stat-card .angka { font-size: 19px; font-weight: 800; color: var(--text-dark); }
+        .stat-card .label { font-size: 11px; color: var(--text-muted); font-weight: 600; margin-top: 2px; }
+        .btn-kecil { border: none; padding: 8px 13px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
+        .btn-setuju { background: var(--success); color: #fff; }
+        .btn-tolak { background: #fdecec; color: var(--danger); }
+        .btn-cek { background: var(--primary-light); color: var(--primary); }
+
+        /* STRUK */
         .receipt-page { padding: 20px; background: #f4f6f9; }
         .receipt-box { background: white; border-radius: 16px; border: 1px solid var(--border-color); position: relative; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
         .receipt-watermark-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0.04; font-size: 10px; font-weight: bold; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; padding: 20px; transform: rotate(-15deg) scale(1.2); color: #000; }
@@ -204,22 +294,24 @@
         .receipt-logo { font-size: 18px; font-weight: 800; color: var(--primary); letter-spacing: 0.5px; }
         .receipt-status-badge { display: inline-block; background: rgba(40, 167, 69, 0.15); color: var(--success); padding: 4px 12px; border-radius: 12px; font-size: 11px; font-weight: 700; margin-top: 8px; text-transform: uppercase; }
         .receipt-body { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
-        .receipt-row { display: flex; justify-content: space-between; font-size: 12px; }
+        .receipt-row { display: flex; justify-content: space-between; font-size: 12px; gap: 12px; }
         .r-label { color: var(--text-muted); }
-        .r-val { font-weight: 600; color: var(--text-dark); text-align: right; max-width: 60%; }
+        .r-val { font-weight: 600; color: var(--text-dark); text-align: right; max-width: 65%; word-break: break-word; }
         .receipt-total { border-top: 1px dashed #cbd5e0; margin-top: 8px; padding-top: 12px; font-size: 15px; font-weight: 700; }
         .receipt-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 20px; }
         .btn-receipt { border: none; padding: 12px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
         .btn-share { background: var(--primary-light); color: var(--primary); }
         .btn-print { background: var(--primary); color: white; }
 
-        /* BOTTOM NAVBAR FIXED */
-        .bottom-nav { position: absolute; bottom: 0; left: 0; width: 100%; height: 65px; background: #ffffff; border-top: 1px solid var(--border-color); display: grid; grid-template-columns: repeat(4, 1fr); z-index: 100; }
-        .nav-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-muted); cursor: pointer; font-size: 11px; font-weight: 500; gap: 4px; }
+        /* BOTTOM NAVBAR */
+        .bottom-nav { position: absolute; bottom: 0; left: 0; width: 100%; height: calc(65px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: #ffffff; border-top: 1px solid var(--border-color); display: grid; grid-template-columns: repeat(4, 1fr); z-index: 100; }
+        .nav-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-muted); cursor: pointer; font-size: 11px; font-weight: 500; gap: 4px; position: relative; }
         .nav-tab.active { color: var(--primary); font-weight: 700; }
-        
-        /* SPLASH SCREEN */
-        #splash-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, var(--primary), #5a32a3); display: flex; align-items: center; justify-content: center; z-index: 9999; transition: opacity 0.6s ease-out, visibility 0.6s ease-out; }
+        .nav-badge { position: absolute; top: 7px; right: calc(50% - 19px); background: var(--danger); color: #fff; font-size: 9px; font-weight: 800; min-width: 16px; height: 16px; border-radius: 8px; display: none; align-items: center; justify-content: center; padding: 0 4px; }
+        .nav-badge.show { display: flex; }
+
+        /* SPLASH */
+        #splash-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); display: flex; align-items: center; justify-content: center; z-index: 9999; transition: opacity 0.6s ease-out, visibility 0.6s ease-out; }
         .splash-logo { width: 140px; animation: pulseLogo 1.5s infinite; }
         @keyframes pulseLogo { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
         .hide-splash { opacity: 0; visibility: hidden; }
@@ -227,7 +319,7 @@
         /* KOMPONEN UI DALAM APLIKASI (pengganti alert/confirm bawaan browser) */
         .lp-overlay { position: fixed; inset: 0; background: rgba(24, 14, 48, 0.55); z-index: 300; display: flex; align-items: flex-end; justify-content: center; opacity: 0; visibility: hidden; transition: opacity 0.25s ease, visibility 0.25s; }
         .lp-overlay.show { opacity: 1; visibility: visible; }
-        .lp-sheet { width: 100%; max-width: 450px; background: #fff; border-radius: 22px 22px 0 0; padding: 12px 22px 26px; transform: translateY(40px); transition: transform 0.25s ease; max-height: 88vh; overflow-y: auto; }
+        .lp-sheet { width: 100%; max-width: 450px; background: #fff; border-radius: 22px 22px 0 0; padding: 12px 22px calc(26px + env(safe-area-inset-bottom)); transform: translateY(40px); transition: transform 0.25s ease; max-height: 88vh; overflow-y: auto; }
         .lp-overlay.show .lp-sheet { transform: translateY(0); }
         .lp-handle { width: 44px; height: 5px; border-radius: 3px; background: #e2e8f0; margin: 2px auto 16px; }
         .lp-title { font-size: 17px; font-weight: 800; color: var(--text-dark); margin-bottom: 12px; }
@@ -238,12 +330,15 @@
         .lp-total { border-bottom: none; border-top: 2px solid var(--border-color); margin-top: 4px; padding-top: 13px; font-size: 15px; }
         .lp-total b { color: var(--primary); font-size: 17px; }
         .lp-btn-primary { width: 100%; border: none; background: var(--primary); color: #fff; padding: 14px; border-radius: 12px; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 16px; transition: 0.15s; }
-        .lp-btn-primary:active { transform: scale(0.98); background: #5a32a3; }
+        .lp-btn-primary:active { transform: scale(0.98); background: var(--primary-dark); }
+        .lp-btn-primary:disabled { opacity: 0.55; cursor: wait; }
         .lp-btn-ghost { width: 100%; border: none; background: transparent; color: var(--text-muted); padding: 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
         .lp-icon { width: 64px; height: 64px; border-radius: 50%; margin: 4px auto 14px; display: flex; align-items: center; justify-content: center; font-size: 28px; }
         .lp-icon.info { background: var(--primary-light); color: var(--primary); }
         .lp-icon.error { background: #fdecec; color: var(--danger); }
         .lp-icon.success { background: #e6f7ec; color: var(--success); }
+        .lp-pin-input { width: 100%; text-align: center; font-size: 26px; letter-spacing: 12px; font-weight: 800; padding: 14px 8px 14px 20px; border: 1.5px solid #cbd5e0; border-radius: 12px; outline: none; }
+        .lp-pin-input:focus { border-color: var(--primary); }
         #lp-processing { position: fixed; inset: 0; background: rgba(24, 14, 48, 0.55); z-index: 350; display: none; align-items: center; justify-content: center; padding: 24px; }
         #lp-processing.show { display: flex; }
         .lp-proc-card { background: #fff; border-radius: 18px; padding: 28px 26px; text-align: center; width: 100%; max-width: 300px; box-shadow: 0 12px 30px rgba(0,0,0,0.2); }
@@ -251,7 +346,7 @@
         @keyframes lpSpin { to { transform: rotate(360deg); } }
         .lp-proc-text { font-size: 14px; font-weight: 700; color: var(--text-dark); }
         .lp-proc-sub { font-size: 11px; color: var(--text-muted); margin-top: 5px; }
-        .lp-toast { position: fixed; left: 50%; bottom: 84px; transform: translate(-50%, 20px); width: calc(100% - 40px); max-width: 410px; background: #2d3748; color: #fff; border-radius: 12px; padding: 13px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 10px; z-index: 400; opacity: 0; visibility: hidden; transition: 0.3s ease; box-shadow: 0 10px 24px rgba(0,0,0,0.25); }
+        .lp-toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); width: calc(100% - 40px); max-width: 410px; background: #2d3748; color: #fff; border-radius: 12px; padding: 13px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 10px; z-index: 400; opacity: 0; visibility: hidden; transition: 0.3s ease; box-shadow: 0 10px 24px rgba(0,0,0,0.25); }
         .lp-toast.show { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
         .lp-toast i { font-size: 17px; }
         .lp-toast.success i { color: #48bb78; }
@@ -280,30 +375,90 @@
 
 <div class="app-container">
 
-    <!-- HALAMAN LOGIN (Tercegat jika belum masuk) -->
+    <!-- ========================================== -->
+    <!-- LANDING PUBLIK + LOGIN (pengunjung)        -->
+    <!-- ========================================== -->
     <div id="page-login" class="page">
-        <img src="logo/logo-lytoospay.png" style="width: 100px; margin: 0 auto 20px auto; border-radius:20px;" alt="Logo LytoosPay" onerror="this.src='https://via.placeholder.com/100?text=LOGO'">
-        <h2 style="margin-bottom: 5px;">Masuk ke Akun</h2>
-        <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 30px;">Silakan login untuk mulai bertransaksi.</p>
-        
-        <button class="auth-btn btn-google" onclick="loginGoogle()"><i class="fa-brands fa-google"></i> Lanjutkan dengan Google</button>
-        <button class="auth-btn btn-facebook" onclick="loginFacebook()"><i class="fa-brands fa-facebook"></i> Lanjutkan dengan Facebook</button>
-        <button class="auth-btn btn-phone" onclick="tampilFormHP()"><i class="fa-solid fa-phone"></i> Lanjutkan dengan No. HP</button>
-        
-        <!-- Form Login HP Cerdas (Anti-Macet) -->
-        <div id="phone-login-box" class="phone-login-box">
-            <input type="text" id="phone-number" placeholder="Contoh: 08123456789">
-            <button onclick="kirimOTP()" id="btn-kirim-otp">Kirim OTP</button>
-            <div id="otp-area" style="display:none; margin-top:10px;">
-                <input type="text" id="otp-code" placeholder="Masukkan 6 Digit OTP">
-                <button onclick="verifikasiOTP()" style="margin-top: 10px;">Verifikasi</button>
+        <div class="landing-hero">
+            <img src="logo/logo-lytoospay.png" alt="Logo LytoosPay" onerror="this.src='https://via.placeholder.com/100?text=LOGO'">
+            <h1>Semua Isi Ulang &amp; Tagihan, Satu Aplikasi</h1>
+            <p>LytoosPay adalah agen pulsa dan PPOB digital: beli pulsa, paket data, token PLN, top up e-wallet, bayar tagihan, sampai voucher game — cepat, aman, dan buka 24 jam.</p>
+            <div class="landing-badges"><span><i class="fa-solid fa-bolt"></i> Proses Otomatis</span><span><i class="fa-solid fa-shield-halved"></i> PIN Transaksi</span><span><i class="fa-solid fa-clock"></i> 24 Jam</span></div>
+        </div>
+
+        <div class="login-box" id="kotak-masuk">
+            <h2>Masuk / Daftar</h2>
+            <p>Satu akun untuk semua transaksi. Pendaftaran otomatis saat pertama kali masuk.</p>
+            <button class="auth-btn btn-google" onclick="loginGoogle()"><i class="fa-brands fa-google"></i> Lanjutkan dengan Google</button>
+            <button class="auth-btn btn-facebook" onclick="loginFacebook()"><i class="fa-brands fa-facebook"></i> Lanjutkan dengan Facebook</button>
+            <button class="auth-btn btn-phone" onclick="tampilFormHP()"><i class="fa-solid fa-phone"></i> Lanjutkan dengan No. HP</button>
+            <div id="phone-login-box" class="phone-login-box">
+                <input type="tel" id="phone-number" placeholder="Contoh: 08123456789" autocomplete="tel">
+                <button onclick="kirimOTP()" id="btn-kirim-otp">Kirim OTP</button>
+                <div id="otp-area" style="display:none; margin-top:10px;">
+                    <input type="text" id="otp-code" placeholder="Masukkan 6 Digit OTP" inputmode="numeric" autocomplete="one-time-code">
+                    <button onclick="verifikasiOTP()" style="margin-top: 10px;">Verifikasi</button>
+                </div>
+            </div>
+            <button class="auth-btn" style="color:var(--primary); border-color:var(--primary);" onclick="pasangAplikasi()"><i class="fa-solid fa-mobile-screen-button"></i> Pasang Aplikasi di HP</button>
+            <p style="font-size:11px;">Dengan masuk, kamu menyetujui <a href="#" onclick="bukaHalamanTeks('syarat'); return false;" style="color:var(--primary); font-weight:700;">Syarat &amp; Ketentuan</a> dan <a href="#" onclick="bukaHalamanTeks('privasi'); return false;" style="color:var(--primary); font-weight:700;">Kebijakan Privasi</a> LytoosPay.</p>
+        </div>
+
+        <div class="landing-sec">
+            <h2>Kenapa LytoosPay?</h2>
+            <p>Dirancang untuk agen dan pengguna umum yang butuh transaksi tanpa ribet, dengan keamanan setara aplikasi keuangan.</p>
+            <div class="fitur-grid">
+                <div class="fitur-card"><i class="fa-solid fa-bolt"></i><h4>Proses Otomatis 24 Jam</h4><p>Pesanan diteruskan langsung ke provider dan statusnya terpantau real-time, termasuk di tengah malam.</p></div>
+                <div class="fitur-card"><i class="fa-solid fa-lock"></i><h4>Aman dengan PIN</h4><p>Setiap pembelian wajib PIN transaksi 6 digit. Saldo tidak bisa diubah dari aplikasi — hanya lewat sistem server yang tercatat.</p></div>
+                <div class="fitur-card"><i class="fa-solid fa-money-bill-transfer"></i><h4>Refund Otomatis</h4><p>Transaksi yang dinyatakan gagal oleh provider otomatis mengembalikan saldo ke akunmu. Tanpa perlu komplain.</p></div>
+                <div class="fitur-card"><i class="fa-solid fa-receipt"></i><h4>Struk Digital</h4><p>Semua transaksi tersimpan rapi di server dan bisa dibagikan atau dicetak ulang kapan saja.</p></div>
             </div>
         </div>
+
+        <div class="landing-sec">
+            <h2>Kategori Produk</h2>
+            <p>Lebih dari 300 produk digital dari semua operator dan penyedia besar di Indonesia.</p>
+            <div class="kat-chips"><span>Pulsa Reguler</span><span>Paket Data</span><span>Paket Telpon &amp; SMS</span><span>Token PLN</span><span>E-Wallet</span><span>Voucher Game</span><span>BPJS</span><span>PLN Pascabayar</span><span>IndiHome</span><span>PDAM</span><span>TV Berbayar</span><span>E-Money</span><span>Masa Aktif</span><span>Voucher Internet</span></div>
+        </div>
+
+        <div class="landing-sec">
+            <h2>Cara Kerja</h2>
+            <p>Tiga langkah dari deposit sampai transaksi berhasil.</p>
+            <div class="langkah"><div class="no">1</div><div><h4>Isi Saldo (Deposit)</h4><p>Buat permintaan top up di aplikasi, transfer ke rekening atau QRIS admin, lalu tandai "sudah bayar". Admin memverifikasi dan saldo masuk ke akunmu.</p></div></div>
+            <div class="langkah"><div class="no">2</div><div><h4>Pilih Produk &amp; Tujuan</h4><p>Pilih produk, masukkan nomor HP / ID pelanggan tujuan, periksa harga final yang transparan, lalu konfirmasi dengan PIN transaksimu.</p></div></div>
+            <div class="langkah"><div class="no">3</div><div><h4>Transaksi Diproses Otomatis</h4><p>Sistem meneruskan pesanan ke provider. Status sukses, pending, atau gagal muncul di tab Transaksi lengkap dengan nomor seri (SN) dan struk digital.</p></div></div>
+        </div>
+
+        <div class="landing-sec">
+            <h2>Pertanyaan Umum</h2>
+            <div class="faq-item"><details><summary>Apakah harus deposit dulu untuk bertransaksi? <i class="fa-solid fa-chevron-down"></i></summary><p>Ya. Semua pembelian dipotong dari saldo akun agar prosesnya instan. Deposit bisa mulai Rp 10.000 lewat transfer bank atau QRIS, dan saldo tidak ada masa kedaluwarsanya.</p></details></div>
+            <div class="faq-item"><details><summary>Bagaimana bila transaksi gagal? <i class="fa-solid fa-chevron-down"></i></summary><p>Bila provider menyatakan transaksi gagal, saldo otomatis kembali penuh ke akunmu dan tercatat di riwayat. Bila status masih pending, gunakan tombol Cek Status di tab Transaksi.</p></details></div>
+            <div class="faq-item"><details><summary>Apakah LytoosPay bisa dipasang seperti aplikasi biasa? <i class="fa-solid fa-chevron-down"></i></summary><p>Bisa. LytoosPay adalah PWA: di Android tekan tombol "Pasang Aplikasi di HP", di iPhone buka menu Bagikan di Safari lalu pilih "Tambahkan ke Layar Utama". Tanpa Play Store, tanpa App Store.</p></details></div>
+            <div class="faq-item"><details><summary>Seberapa aman saldo saya? <i class="fa-solid fa-chevron-down"></i></summary><p>Saldo hanya bisa berubah lewat server (potong saat order, refund saat gagal, tambah saat deposit disetujui admin) dan setiap perubahan tercatat. Aplikasi di HP tidak memiliki akses menulis saldo.</p></details></div>
+        </div>
+
+        <div class="landing-sec" style="text-align:center; padding-bottom:10px;">
+            <h2>Butuh Bantuan?</h2>
+            <p>Admin siap membantu kendala deposit dan transaksi setiap hari.</p>
+            <button class="auth-btn btn-wa" onclick="hubungiAdminWA()"><i class="fa-brands fa-whatsapp"></i> Chat Admin via WhatsApp</button>
+            <button class="auth-btn" style="color:var(--primary); border-color:var(--primary);" onclick="document.getElementById('kotak-masuk').scrollIntoView({behavior:'smooth'})"><i class="fa-solid fa-right-to-bracket"></i> Masuk Sekarang</button>
+        </div>
+
+        <footer class="site-footer">
+            <div class="f-brand">LytoosPay</div>
+            <div>Solusi transaksi digital tercepat — pulsa, paket data, token PLN, e-wallet, tagihan, dan voucher game.</div>
+            <div class="f-links">
+                <a href="#" onclick="bukaHalamanTeks('bantuan'); return false;">Bantuan</a>
+                <a href="#" onclick="bukaHalamanTeks('syarat'); return false;">Syarat &amp; Ketentuan</a>
+                <a href="#" onclick="bukaHalamanTeks('privasi'); return false;">Kebijakan Privasi</a>
+                <a href="#" onclick="hubungiAdminWA(); return false;">Kontak Admin</a>
+            </div>
+            <div class="f-copy">© <span id="tahun-footer">2026</span> LytoosPay. Seluruh transaksi diproses otomatis oleh sistem dan provider mitra.</div>
+        </footer>
     </div>
 
     <!-- HALAMAN TAB 1: HOME UTAMA -->
     <div id="tab-home" class="page active">
-        <!-- Header dengan Logo di Kiri & Nama di Sebelahnya -->
         <div class="main-header">
             <img src="logo/logo-lytoospay.png" style="height: 40px; border-radius: 8px;" alt="Logo" onerror="this.src='https://via.placeholder.com/40'">
             <div style="text-align: left;">
@@ -312,13 +467,13 @@
             </div>
         </div>
 
-        <!-- Kartu Saldo Terhubung dengan Data Firebase -->
         <div class="wallet-card">
             <div class="profile-section">
                 <div class="user-info">
                     <div class="user-avatar" id="home-avatar"><i class="fa-solid fa-user" style="color:#6f42c1;"></i></div>
                     <div class="user-name" id="home-name">Memuat nama...</div>
                 </div>
+                <span class="chip-status chip-demo" id="chip-mode-demo" style="display:none;">MODE DEMO</span>
             </div>
             <div class="balance-info">
                 <div>
@@ -326,13 +481,14 @@
                     <span class="balance-amount" id="home-saldo">Rp 0</span>
                 </div>
                 <div style="display:flex; gap:8px;">
-                    <button class="w-btn" onclick="lpTopUp()"><i class="fa-solid fa-wallet"></i> Top Up</button>
+                    <button class="w-btn" onclick="bukaDeposit()"><i class="fa-solid fa-wallet"></i> Top Up</button>
                     <button class="w-btn" onclick="lpQris()"><i class="fa-solid fa-qrcode"></i> QRIS</button>
                 </div>
             </div>
         </div>
 
-        <!-- Banner Promosi -->
+        <div class="demo-banner" id="demo-banner"><i class="fa-solid fa-flask"></i> <b>MODE DEMO aktif.</b> Provider belum dikonfigurasi pemilik — transaksi saat ini adalah simulasi untuk uji coba aplikasi, bukan pengisian sungguhan.</div>
+
         <div class="banner-container">
             <div class="banner-slider" id="slider">
                 <div class="banner-slide"><img src="banner1.png" alt="Promo 1" onerror="this.src='https://via.placeholder.com/400x130?text=Banner+Promo+1'"></div>
@@ -341,8 +497,7 @@
             </div>
         </div>
 
-        <!-- MENU UTAMA: MENGGUNAKAN PATH "icon/..." -->
-        <div class="section-title"><i class="fa-solid fa-bolt"></i> Isi Ulang & Tagihan</div>
+        <div class="section-title"><i class="fa-solid fa-bolt"></i> Isi Ulang &amp; Tagihan</div>
         <div class="menu-grid">
             <div class="menu-item" onclick="bukaNavBertingkat('pulsa')"><div class="icon-box"><img src="icon/icon-pulsa.png" onerror="this.src='https://via.placeholder.com/45'"></div><span>Pulsa</span></div>
             <div class="menu-item" onclick="bukaNavBertingkat('internet')"><div class="icon-box"><img src="icon/icon-internet.png" onerror="this.src='https://via.placeholder.com/45'"></div><span>Paket Internet</span></div>
@@ -354,7 +509,7 @@
             <div class="menu-item" onclick="bukaNavBertingkat('ewallet')"><div class="icon-box"><img src="icon/icon-ewallet.png" onerror="this.src='https://via.placeholder.com/45'"></div><span>E-Wallet</span></div>
         </div>
 
-        <div class="section-title"><i class="fa-solid fa-ticket"></i> Fitur Voucher & Perdana</div>
+        <div class="section-title"><i class="fa-solid fa-ticket"></i> Fitur Voucher &amp; Perdana</div>
         <div class="menu-grid">
             <div class="menu-item" onclick="bukaFormNominalDirect('voucher', 'redeem', 'Redeem Voucher')"><div class="icon-box"><img src="icon/icon-reedem-voucher.png" onerror="this.src='https://via.placeholder.com/45'"></div><span>Redeem Voucher</span></div>
             <div class="menu-item" onclick="bukaFormNominalDirect('voucher', 'status', 'Cek Status Voucher')"><div class="icon-box"><img src="icon/icon-cek-status-voucher.png" onerror="this.src='https://via.placeholder.com/45'"></div><span>Cek Status Voucher</span></div>
@@ -363,7 +518,6 @@
             <div class="menu-item" onclick="bukaFormNominalDirect('perdana', 'inject', 'Inject Perdana')"><div class="icon-box"><img src="icon/icon-inject-perdana.png" onerror="this.src='https://via.placeholder.com/45'"></div><span>Inject Perdana</span></div>
         </div>
 
-        <!-- MENGGUNAKAN PATH "logo/..." KARENA INI LOGO PIHAK KETIGA -->
         <div class="section-title"><i class="fa-solid fa-gamepad"></i> Top Up Game Terpopuler</div>
         <div class="menu-grid">
             <div class="menu-item" onclick="bukaFormNominalDirect('game', 'ml', 'Mobile Legends')"><div class="icon-box"><img src="logo/logo-ml.png" onerror="this.src='https://via.placeholder.com/45'"></div><span>Mobile Legends</span></div>
@@ -385,7 +539,7 @@
             <div class="menu-item" onclick="bukaFormNominalDirect('tagihan', 'pdam', 'PDAM Air')"><div class="icon-box"><img src="logo/logo-pdam.png" onerror="this.src='https://via.placeholder.com/45'"></div><span>PDAM</span></div>
         </div>
 
-        <div class="section-title"><i class="fa-solid fa-folder-plus"></i> Hiburan & E-Money</div>
+        <div class="section-title"><i class="fa-solid fa-folder-plus"></i> Hiburan &amp; E-Money</div>
         <div class="menu-grid">
             <div class="menu-item" onclick="bukaFormNominalDirect('hiburan', 'mtix', 'M-Tix XXI')"><div class="icon-box"><img src="logo/logo-mtix.png" onerror="this.src='https://via.placeholder.com/45'"></div><span>M-Tix XXI</span></div>
             <div class="menu-item" onclick="bukaFormNominalDirect('emoney', 'tapcash', 'BNI TapCash')"><div class="icon-box"><img src="logo/logo-bni-tap-cash.png" onerror="this.src='https://via.placeholder.com/45'"></div><span>BNI TapCash</span></div>
@@ -394,17 +548,20 @@
             <div class="menu-item" onclick="bukaFormNominalDirect('hiburan', 'wifiid', 'Wifi ID')"><div class="icon-box"><img src="logo/logo-wifiid.png" onerror="this.src='https://via.placeholder.com/45'"></div><span>Wifi ID</span></div>
             <div class="menu-item" onclick="bukaFormNominalDirect('tagihan', 'token_pertagas', 'Token Pertagas')"><div class="icon-box"><img src="logo/logo-token-pertagas.png" onerror="this.src='https://via.placeholder.com/45'"></div><span>Token Pertagas</span></div>
         </div>
+
+        <div style="text-align:center; font-size:11px; color:var(--text-muted); padding: 6px 20px 20px;">
+            LytoosPay — <a href="#" onclick="bukaHalamanTeks('bantuan'); return false;" style="color:var(--primary); font-weight:700;">Bantuan</a> · <a href="#" onclick="bukaHalamanTeks('syarat'); return false;" style="color:var(--primary); font-weight:700;">Syarat &amp; Ketentuan</a> · <a href="#" onclick="bukaHalamanTeks('privasi'); return false;" style="color:var(--primary); font-weight:700;">Privasi</a>
+        </div>
     </div>
 
     <!-- HALAMAN TAB 2 & 3: TRANSAKSI & RIWAYAT -->
-    <div id="tab-transaksi" class="page"><div class="header-sub"><h3>Antrean Transaksi</h3></div><div class="sub-list" id="transaksi-container-list"></div></div>
-    <div id="tab-riwayat" class="page"><div class="header-sub"><h3>Riwayat Transaksi</h3></div><div class="sub-list" id="riwayat-container-list"><div style="padding: 20px; text-align: center; color: var(--text-muted); font-size: 13px;">Belum ada riwayat transaksi.</div></div></div>
+    <div id="tab-transaksi" class="page"><div class="header-sub"><h3>Transaksi Berlangsung</h3></div><div class="sub-list" id="transaksi-container-list"></div></div>
+    <div id="tab-riwayat" class="page"><div class="header-sub"><h3>Riwayat Transaksi</h3></div><div class="sub-list" id="riwayat-container-list"></div></div>
 
     <!-- ========================================== -->
-    <!-- HALAMAN TAB 4: PROFIL SUPER APLIKASI       -->
+    <!-- HALAMAN TAB 4: PROFIL                      -->
     <!-- ========================================== -->
     <div id="tab-profil" class="page">
-        <!-- Bagian Atas: Foto Besar, Nama, HP -->
         <div class="prof-header-large">
             <div class="prof-avatar-large" id="prof-large-avatar">
                 <i class="fa-solid fa-user" style="color:white; font-size:35px;"></i>
@@ -413,77 +570,168 @@
             <p style="font-size:13px; color:var(--text-muted); font-weight:600;" id="prof-large-phone">-</p>
         </div>
 
-        <!-- Sistem Navigasi Tab Profil -->
         <div class="prof-tabs">
             <div class="p-tab active" id="ptab-menu" onclick="switchProfTab('menu')">Menu</div>
             <div class="p-tab" id="ptab-detail" onclick="switchProfTab('detail')">Profil</div>
             <div class="p-tab" id="ptab-setting" onclick="switchProfTab('setting')">Pengaturan</div>
         </div>
 
-        <!-- 1. BAGIAN MENU -->
         <div id="psec-menu" class="p-section active">
             <div class="sub-list" style="padding:0;">
-                <div class="sub-item-card" onclick="lpToast('Belum ada pemberitahuan baru.', 'info')">
-                    <div class="sub-item-left"><div class="sub-item-icon" style="background:var(--primary-light); color:var(--primary)"><i class="fa-solid fa-bell"></i></div> <h4>Pemberitahuan</h4></div> <i class="fa-solid fa-chevron-right" style="color:var(--border-color)"></i>
+                <div class="sub-item-card" id="menu-admin" style="display:none; border-color:var(--primary); background:var(--primary-light);" onclick="bukaAdmin()">
+                    <div class="sub-item-left"><div class="sub-item-icon" style="background:var(--primary); color:#fff"><i class="fa-solid fa-screwdriver-wrench"></i></div> <h4>Panel Admin</h4></div> <i class="fa-solid fa-chevron-right" style="color:var(--primary)"></i>
                 </div>
-                <div class="sub-item-card" onclick="lpToast('Belum ada produk favorit.', 'info')">
-                    <div class="sub-item-left"><div class="sub-item-icon" style="background:#e3f2fd; color:#0d6efd"><i class="fa-solid fa-heart"></i></div> <h4>Produk Favorit</h4></div> <i class="fa-solid fa-chevron-right" style="color:var(--border-color)"></i>
+                <div class="sub-item-card" onclick="bukaDeposit()">
+                    <div class="sub-item-left"><div class="sub-item-icon" style="background:#e6f7ec; color:var(--success)"><i class="fa-solid fa-wallet"></i></div> <h4>Top Up / Deposit Saldo</h4></div> <i class="fa-solid fa-chevron-right" style="color:var(--border-color)"></i>
                 </div>
-                <div class="sub-item-card" onclick="lpInfo({fa:'fa-brands fa-whatsapp', title:'Hubungi CS', message:'Customer service LytoosPay: @LytoosPay_CS. Sampaikan nomor akun dan kendalamu, admin akan membantu.', buttonText:'Tutup'})">
-                    <div class="sub-item-left"><div class="sub-item-icon" style="background:#e8f5e9; color:#28a745"><i class="fa-brands fa-whatsapp"></i></div> <h4>Hubungi CS</h4></div> <i class="fa-solid fa-chevron-right" style="color:var(--border-color)"></i>
+                <div class="sub-item-card" onclick="bukaHalamanTeks('bantuan')">
+                    <div class="sub-item-left"><div class="sub-item-icon" style="background:var(--primary-light); color:var(--primary)"><i class="fa-solid fa-circle-question"></i></div> <h4>Bantuan &amp; FAQ</h4></div> <i class="fa-solid fa-chevron-right" style="color:var(--border-color)"></i>
                 </div>
-                <!-- Tombol Keluar Disembunyikan di sini -->
+                <div class="sub-item-card" onclick="pasangAplikasi()">
+                    <div class="sub-item-left"><div class="sub-item-icon" style="background:#e3f2fd; color:#0d6efd"><i class="fa-solid fa-mobile-screen-button"></i></div> <h4>Pasang Aplikasi di HP</h4></div> <i class="fa-solid fa-chevron-right" style="color:var(--border-color)"></i>
+                </div>
+                <div class="sub-item-card" onclick="hubungiAdminWA()">
+                    <div class="sub-item-left"><div class="sub-item-icon" style="background:#e8f5e9; color:#28a745"><i class="fa-brands fa-whatsapp"></i></div> <h4>Hubungi Admin (WhatsApp)</h4></div> <i class="fa-solid fa-chevron-right" style="color:var(--border-color)"></i>
+                </div>
+                <div class="sub-item-card" onclick="bukaHalamanTeks('syarat')">
+                    <div class="sub-item-left"><div class="sub-item-icon" style="background:#f7fafc; color:var(--text-muted)"><i class="fa-solid fa-file-contract"></i></div> <h4>Syarat &amp; Ketentuan</h4></div> <i class="fa-solid fa-chevron-right" style="color:var(--border-color)"></i>
+                </div>
+                <div class="sub-item-card" onclick="bukaHalamanTeks('privasi')">
+                    <div class="sub-item-left"><div class="sub-item-icon" style="background:#f7fafc; color:var(--text-muted)"><i class="fa-solid fa-user-shield"></i></div> <h4>Kebijakan Privasi</h4></div> <i class="fa-solid fa-chevron-right" style="color:var(--border-color)"></i>
+                </div>
                 <div class="sub-item-card" onclick="logoutAkun()" style="margin-top: 15px; border-color: #ffcccc;">
                     <div class="sub-item-left"><div class="sub-item-icon" style="background:#ffe3e3; color:var(--danger)"><i class="fa-solid fa-right-from-bracket"></i></div> <h4 style="color:var(--danger)">Keluar Akun</h4></div>
                 </div>
             </div>
         </div>
 
-        <!-- 2. BAGIAN DETAIL PROFIL -->
         <div id="psec-detail" class="p-section">
             <div class="form-group"><label>Nama Lengkap</label><input type="text" id="df-nama" readonly></div>
             <div class="form-group"><label>Nama Pengguna (Username)</label><input type="text" id="df-username" placeholder="Masukkan username unik..."></div>
             <div class="form-group"><label>Email</label><input type="email" id="df-email" readonly></div>
             <div class="form-group"><label>Nomor HP</label><input type="text" id="df-hp" readonly></div>
             <div class="form-group"><label>Jenis Kelamin</label>
-                <select id="df-gender"><option>Pilih...</option><option>Laki-Laki</option><option>Perempuan</option></select>
+                <select id="df-gender"><option value="">Pilih...</option><option>Laki-Laki</option><option>Perempuan</option></select>
             </div>
             <div class="form-group"><label>Alamat Lengkap</label><textarea rows="2" id="df-alamat" placeholder="Tulis alamat rumah/toko Anda..."></textarea></div>
-            
+            <div class="form-group" style="background: #eef2f7;"><label>Saldo Akun (hanya berubah lewat sistem)</label><input type="text" id="df-saldo" value="Rp 0" style="color:var(--primary); font-weight:800; background:transparent; border:none; padding:0;" readonly></div>
             <div class="form-group" style="background: #eef2f7;"><label>Status Akun</label><input type="text" value="AKTIF (Terverifikasi)" style="color:var(--success); font-weight:800; background:transparent; border:none; padding:0;" readonly></div>
-            <div class="form-group" style="background: #eef2f7;"><label>Jenis Akun</label><input type="text" value="Premium Agen PPOB" style="color:var(--primary); font-weight:800; background:transparent; border:none; padding:0;" readonly></div>
             <div class="form-group" style="background: #eef2f7;"><label>Tanggal Mendaftar</label><input type="text" id="df-tgl" style="font-weight:800; background:transparent; border:none; padding:0;" readonly></div>
-            
             <button class="auth-btn" style="background:var(--primary); color:white; margin-top:10px;" onclick="simpanProfil()">Simpan Perubahan</button>
         </div>
 
-        <!-- 3. BAGIAN PENGATURAN -->
         <div id="psec-setting" class="p-section">
-            <div class="section-title" style="margin: 0 0 10px 0;">Keamanan & Akses</div>
-            <div class="form-group"><label>PIN Transaksi (Wajib)</label><input type="password" placeholder="Buat 6 digit PIN..." maxlength="6"></div>
-            <div class="form-group"><label>PIN Aplikasi (Opsional)</label><input type="password" placeholder="Kunci layar aplikasi..." maxlength="6"></div>
-            
-            <div class="section-title" style="margin: 25px 0 10px 0;">Pengaturan Cetak Struk</div>
-            <div class="form-group"><label>Ukuran Kertas Printer Bluetooth</label>
-                <select><option>Kertas Lebar 58mm (Standar)</option><option>Kertas Lebar 80mm</option></select>
-            </div>
-            <div class="form-group"><label>URL Logo Struk</label><input type="text" placeholder="Link gambar logo struk hitam putih..."></div>
-            <div class="form-group"><label>Teks Header (Bagian Atas)</label><textarea rows="2" placeholder="Cth: LYTOOS PAY CELL\nJl. Sudirman No 1"></textarea></div>
-            <div class="form-group"><label>Teks Footer (Bagian Bawah)</label><textarea rows="2" placeholder="Cth: Terima kasih\nBarang yang sudah dibeli tidak bisa dikembalikan."></textarea></div>
-            
-            <div class="form-group toggle-wrapper">
-                <div>
-                    <div style="font-size: 13px; font-weight:700;">Tampilkan Pengaturan Struk</div>
-                    <div style="font-size: 11px; color:var(--text-muted)">Munculkan pengaturan ini tiap kali klik Cetak.</div>
-                </div>
-                <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
-            </div>
-
-            <div class="section-title" style="margin: 25px 0 10px 0;">Keamanan Lanjutan</div>
-            <button class="auth-btn" style="background: white; color: var(--text-dark); border-color: var(--border-color);"><i class="fa-solid fa-lock" style="color:var(--text-muted);"></i> Ubah Kata Sandi Akun</button>
+            <div class="section-title" style="margin: 0 0 10px 0;">Keamanan &amp; Akses</div>
+            <div class="form-group"><label>PIN Transaksi (6 Digit)</label><input type="password" id="df-pin" placeholder="Buat / ganti PIN..." maxlength="6" inputmode="numeric" autocomplete="new-password"><div class="petunjuk" id="df-pin-status">PIN dipakai untuk mengonfirmasi setiap pembelian. Tersimpan sebagai hash (bukan teks asli) di server.</div></div>
+            <button class="auth-btn" style="background:var(--primary); color:white;" onclick="simpanPinDariPengaturan()">Simpan PIN</button>
+            <div class="section-title" style="margin: 25px 0 10px 0;">Aplikasi</div>
+            <button class="auth-btn" style="background: white; color: var(--text-dark); border-color: var(--border-color);" onclick="pasangAplikasi()"><i class="fa-solid fa-mobile-screen-button" style="color:var(--primary);"></i> Pasang Aplikasi di Layar Utama</button>
+            <button class="auth-btn" style="background: white; color: var(--text-dark); border-color: var(--border-color);" onclick="bukaHalamanTeks('bantuan')"><i class="fa-solid fa-circle-question" style="color:var(--primary);"></i> Bantuan &amp; Kontak</button>
         </div>
     </div>
 
+    <!-- ========================================== -->
+    <!-- HALAMAN DEPOSIT / TOP UP                   -->
+    <!-- ========================================== -->
+    <div id="page-deposit" class="page">
+        <div class="header-sub">
+            <button class="btn-back-modern" onclick="tutupHalamanSekunder()"><i class="fa-solid fa-arrow-left"></i></button>
+            <h3>Top Up Saldo</h3>
+        </div>
+        <div class="form-container">
+            <div style="font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:8px;">PILIH NOMINAL (MIN. RP 10.000)</div>
+            <div class="chip-nominal" id="dep-chip-nominal">
+                <button type="button" onclick="pilihNominalDeposit(10000, this)">10 rb</button>
+                <button type="button" onclick="pilihNominalDeposit(20000, this)">20 rb</button>
+                <button type="button" onclick="pilihNominalDeposit(50000, this)">50 rb</button>
+                <button type="button" onclick="pilihNominalDeposit(100000, this)">100 rb</button>
+                <button type="button" onclick="pilihNominalDeposit(200000, this)">200 rb</button>
+                <button type="button" onclick="pilihNominalDeposit(500000, this)">500 rb</button>
+            </div>
+            <div class="form-group"><label>Nominal Lain (Rp)</label><input type="number" id="dep-nominal" min="10000" step="1000" placeholder="Contoh: 75000" oninput="document.querySelectorAll('#dep-chip-nominal button').forEach(b=>b.classList.remove('aktif'))"></div>
+            <div style="font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:8px;">METODE PEMBAYARAN</div>
+            <div id="dep-metode-list"></div>
+            <div class="form-group"><label>Catatan (opsional)</label><input type="text" id="dep-catatan" placeholder="Contoh: transfer dari BRI a.n. Budi, jam 19.30"></div>
+            <button class="lp-btn-primary" style="margin-top:2px;" onclick="kirimDeposit()">Buat Permintaan Top Up</button>
+            <p style="font-size:11.5px; color:var(--text-muted); line-height:1.6; margin-top:12px;">Cara kerja: buat permintaan → transfer sesuai nominal ke metode di atas → kembali ke sini dan tekan <b>"Saya Sudah Bayar"</b> pada permintaanmu → admin memverifikasi → saldo masuk. Jangan transfer sebelum membuat permintaan agar mudah dicocokkan.</p>
+            <div class="section-title" style="margin: 22px 0 8px 0;">Permintaan Saya</div>
+            <div id="dep-riwayat-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- PANEL ADMIN                                -->
+    <!-- ========================================== -->
+    <div id="page-admin" class="page">
+        <div class="header-sub">
+            <button class="btn-back-modern" onclick="tutupHalamanSekunder()"><i class="fa-solid fa-arrow-left"></i></button>
+            <h3>Panel Admin</h3>
+        </div>
+        <div class="admin-tabs">
+            <div class="a-tab active" id="atab-ringkasan" onclick="adminTab('ringkasan')">Ringkasan</div>
+            <div class="a-tab" id="atab-deposit" onclick="adminTab('deposit')">Deposit <span id="admin-dep-badge"></span></div>
+            <div class="a-tab" id="atab-produk" onclick="adminTab('produk')">Produk</div>
+            <div class="a-tab" id="atab-markup" onclick="adminTab('markup')">Markup</div>
+            <div class="a-tab" id="atab-pengguna" onclick="adminTab('pengguna')">Pengguna</div>
+            <div class="a-tab" id="atab-transaksi" onclick="adminTab('transaksi')">Transaksi</div>
+            <div class="a-tab" id="atab-atur" onclick="adminTab('atur')">Pengaturan</div>
+        </div>
+
+        <div id="asec-ringkasan" class="a-section active">
+            <div class="stat-grid">
+                <div class="stat-card"><div class="angka" id="stat-dep-pending">0</div><div class="label">Deposit menunggu verifikasi</div></div>
+                <div class="stat-card"><div class="angka" id="stat-pengguna">0</div><div class="label">Total pengguna terdaftar</div></div>
+                <div class="stat-card"><div class="angka" id="stat-tx-hari">0</div><div class="label">Transaksi hari ini</div></div>
+                <div class="stat-card"><div class="angka" id="stat-saldo-provider">-</div><div class="label">Saldo Digiflazz (provider)</div></div>
+            </div>
+            <button class="lp-btn-primary" onclick="cekSaldoProvider()">Cek Saldo Provider</button>
+            <p style="font-size:11.5px; color:var(--text-muted); line-height:1.6; margin-top:12px;" id="stat-mode-info">Memuat status provider...</p>
+        </div>
+
+        <div id="asec-deposit" class="a-section">
+            <div id="admin-dep-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+        </div>
+
+        <div id="asec-produk" class="a-section">
+            <div class="form-group"><label>Cari Produk (nama / SKU / provider)</label><input type="text" id="adm-cari-produk" placeholder="Ketik untuk mencari..." oninput="renderAdminProduk()"></div>
+            <button class="lp-btn-primary" style="margin:0 0 14px;" onclick="formProduk(null)">+ Tambah Produk Baru</button>
+            <div id="admin-prod-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+        </div>
+
+        <div id="asec-markup" class="a-section">
+            <p style="font-size:12px; color:var(--text-muted); line-height:1.6; margin-bottom:12px;">Harga jual = harga modal + markup. Markup per kategori menimpa markup bawaan (default). Tipe <b>persen</b>: tambahan = modal × nilai%. Tipe <b>nominal</b>: tambahan = nilai rupiah tetap.</p>
+            <div id="admin-markup-list"></div>
+            <button class="lp-btn-primary" onclick="simpanMarkup()">Simpan Markup</button>
+        </div>
+
+        <div id="asec-pengguna" class="a-section">
+            <div id="admin-user-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+        </div>
+
+        <div id="asec-transaksi" class="a-section">
+            <div id="admin-tx-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+        </div>
+
+        <div id="asec-atur" class="a-section">
+            <div class="section-title" style="margin:0 0 10px 0;">Pembayaran Deposit</div>
+            <div class="form-group"><label>Rekening / E-Wallet Tujuan (satu per baris)</label><textarea rows="4" id="adm-bayar-teks" placeholder="BRI - 1234567890 - a.n. LytoosPay&#10;DANA - 081234567890 - a.n. LytoosPay"></textarea><div class="petunjuk">Format bebas, tampil apa adanya ke pengguna di halaman Top Up.</div></div>
+            <div class="form-group"><label>URL Gambar QRIS (opsional)</label><input type="text" id="adm-qris-url" placeholder="https://.../qris.png"><div class="petunjuk">Tautan gambar QRIS statis milik toko. Muncul di halaman Top Up dan tombol QRIS.</div></div>
+            <div class="form-group"><label>Nama Penerima QRIS</label><input type="text" id="adm-qris-nama" placeholder="Contoh: LYTOOSPAY / Nama Toko"></div>
+            <div class="form-group"><label>WhatsApp Admin (format 628xx)</label><input type="text" id="adm-wa" placeholder="6281234567890"><div class="petunjuk">Dipakai tombol "Hubungi Admin" dan "Hubungi CS" di seluruh aplikasi.</div></div>
+            <button class="lp-btn-primary" style="margin-top:0;" onclick="simpanPengaturanBayar()">Simpan Pembayaran</button>
+
+            <div class="section-title" style="margin:26px 0 10px 0;">Provider Digiflazz</div>
+            <div class="form-group"><label>Mode</label><select id="adm-prov-mode"><option value="demo">Demo (simulasi, tanpa provider)</option><option value="live">Live (Digiflazz sungguhan)</option></select></div>
+            <div class="form-group"><label>Username Digiflazz</label><input type="text" id="adm-prov-user" placeholder="Username akun Digiflazz" autocomplete="off"></div>
+            <div class="form-group"><label>API Key (Production)</label><input type="password" id="adm-prov-key" placeholder="API key production Digiflazz" autocomplete="off"><div class="petunjuk">Tersimpan di dokumen config/provider yang hanya bisa dibaca admin. Jangan bagikan ke siapa pun.</div></div>
+            <div class="form-group"><label>Webhook Secret (opsional)</label><input type="password" id="adm-prov-secret" placeholder="Secret webhook dari panel Digiflazz" autocomplete="off"><div class="petunjuk">Untuk verifikasi callback status. URL webhook: https://us-central1-lytoospay-66a22.cloudfunctions.net/digiflazzWebhook</div></div>
+            <button class="lp-btn-primary" style="margin-top:0;" onclick="simpanProvider()">Simpan Provider</button>
+
+            <div class="section-title" style="margin:26px 0 10px 0;">Daftar Admin</div>
+            <div class="form-group"><label>UID Admin (satu per baris)</label><textarea rows="3" id="adm-uids" placeholder="uid-admin-1&#10;uid-admin-2"></textarea><div class="petunjuk">UID terlihat di Firebase Console → Authentication. UID kamu saat ini: <b id="adm-uid-saya">-</b></div></div>
+            <button class="lp-btn-primary" style="margin-top:0;" onclick="simpanAdminUids()">Simpan Daftar Admin</button>
+        </div>
+    </div>
 
     <!-- ========================================== -->
     <!-- HALAMAN DINAMIS TRANSAKSI                  -->
@@ -504,8 +752,9 @@
         <div class="form-container">
             <div class="input-wrapper">
                 <i class="fa-solid fa-keyboard"></i>
-                <input type="text" id="global-input-tujuan" placeholder="Masukkan Nomor HP / ID">
+                <input type="text" id="global-input-tujuan" placeholder="Masukkan Nomor HP / ID" autocomplete="off">
             </div>
+            <div class="deteksi-op" id="deteksi-operator"></div>
 
             <div id="wrapper-radio-opsi" style="display:none;">
                 <div style="font-size: 11px; font-weight: 700; color: var(--text-muted); display:block; margin-bottom: 6px;">PILIH LAYANAN:</div>
@@ -531,8 +780,9 @@
                 <div class="receipt-watermark-bg"><div>LytoosPay</div><div>LytoosPay</div><div>LytoosPay</div><div>LytoosPay</div><div>LytoosPay</div><div>LytoosPay</div></div>
                 <div class="receipt-header">
                     <div class="receipt-logo">LYTOOSPAY</div>
-                    <div style="font-size: 11px; color: var(--text-muted); margin-top:2px;">Toko Agen Pulsa Pintar</div>
+                    <div style="font-size: 11px; color: var(--text-muted); margin-top:2px;">Agen Pulsa &amp; PPOB Digital</div>
                     <span class="receipt-status-badge" id="st-status-badge">BERHASIL</span>
+                    <div id="st-demo-row" style="display:none; margin-top:6px;"><span class="chip-status chip-demo">MODE DEMO — SIMULASI</span></div>
                 </div>
                 <div class="receipt-body">
                     <div class="receipt-row"><span class="r-label">Waktu</span><span class="r-val" id="st-waktu">-</span></div>
@@ -540,6 +790,7 @@
                     <div class="receipt-row"><span class="r-label">Produk</span><span class="r-val" id="st-produk">-</span></div>
                     <div class="receipt-row"><span class="r-label">Tujuan</span><span class="r-val" id="st-tujuan">-</span></div>
                     <div class="receipt-row"><span class="r-label">SN</span><span class="r-val" style="color:var(--primary);" id="st-sn">-</span></div>
+                    <div class="receipt-row"><span class="r-label">Keterangan</span><span class="r-val" id="st-pesan">-</span></div>
                     <div class="receipt-row receipt-total"><span>Total Bayar</span><span style="color: var(--success);" id="st-harga">Rp 0</span></div>
                 </div>
             </div>
@@ -547,13 +798,73 @@
                 <button class="btn-receipt btn-share" onclick="bagikanStruk()"><i class="fa-solid fa-share-nodes"></i> Bagikan</button>
                 <button class="btn-receipt btn-print" onclick="window.print()"><i class="fa-solid fa-print"></i> Cetak Struk</button>
             </div>
+            <button class="lp-btn-primary" id="st-btn-cek" style="display:none;" onclick="cekStatusStruk()">Cek Status ke Provider</button>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- HALAMAN TEKS: BANTUAN / SYARAT / PRIVASI   -->
+    <!-- ========================================== -->
+    <div id="page-bantuan" class="page">
+        <div class="header-sub"><button class="btn-back-modern" onclick="tutupHalamanSekunder()"><i class="fa-solid fa-arrow-left"></i></button><h3>Bantuan &amp; Kontak</h3></div>
+        <div class="teks-body">
+            <h4>Kontak Admin</h4>
+            <p>Untuk kendala deposit, transaksi pending, atau pertanyaan lain, hubungi admin lewat WhatsApp. Sertakan ID transaksi (ada di struk / riwayat) agar cepat ditelusuri.</p>
+            <button class="auth-btn btn-wa" style="margin-top:10px;" onclick="hubungiAdminWA()"><i class="fa-brands fa-whatsapp"></i> Chat Admin via WhatsApp</button>
+            <button class="auth-btn" style="color:var(--primary); border-color:var(--primary);" onclick="pasangAplikasi()"><i class="fa-solid fa-mobile-screen-button"></i> Pasang Aplikasi di HP</button>
+            <h4>Deposit belum masuk?</h4>
+            <p>Pastikan kamu sudah menekan "Saya Sudah Bayar" pada permintaan top up-mu dan nominal transfer sama persis. Verifikasi admin dilakukan pada jam kerja; saldo masuk otomatis begitu disetujui dan akan terlihat di beranda.</p>
+            <h4>Transaksi pending terlalu lama?</h4>
+            <p>Buka tab <b>Transaksi</b>, pilih transaksi, lalu tekan <b>Cek Status</b>. Bila provider menyatakan gagal, saldo kembali otomatis. Bila lebih dari 1×24 jam masih pending, hubungi admin dengan ID transaksi.</p>
+            <h4>Lupa PIN transaksi?</h4>
+            <p>Hubungi admin untuk verifikasi identitas dan penyetelan ulang PIN. Demi keamanan, PIN tidak bisa dilihat kembali oleh siapa pun — termasuk admin — karena tersimpan sebagai hash.</p>
+            <h4>Cara memasang aplikasi</h4>
+            <p><b>Android (Chrome):</b> tekan tombol "Pasang Aplikasi di HP", lalu konfirmasi "Instal". <b>iPhone (Safari):</b> tekan tombol Bagikan (kotak dengan panah ke atas) → "Tambahkan ke Layar Utama" → "Tambah". Ikon LytoosPay akan muncul seperti aplikasi biasa.</p>
+        </div>
+    </div>
+
+    <div id="page-syarat" class="page">
+        <div class="header-sub"><button class="btn-back-modern" onclick="tutupHalamanSekunder()"><i class="fa-solid fa-arrow-left"></i></button><h3>Syarat &amp; Ketentuan</h3></div>
+        <div class="teks-body">
+            <div class="diperbarui">Terakhir diperbarui: 9 Desember 2026</div>
+            <h4>1. Layanan</h4>
+            <p>LytoosPay adalah layanan keagenan pulsa dan PPOB (Payment Point Online Bank) yang menjual produk digital: pulsa, paket data, token PLN, saldo e-wallet, pembayaran tagihan, voucher game, dan produk digital lain yang tersedia di katalog. Pengiriman produk dilakukan oleh provider mitra secara otomatis.</p>
+            <h4>2. Akun</h4>
+            <ul><li>Pengguna wajib masuk dengan akun Google, Facebook, atau nomor HP yang aktif dan dapat dipertanggungjawabkan.</li><li>Pengguna bertanggung jawab penuh atas kerahasiaan akun dan PIN transaksi. Semua transaksi yang terkonfirmasi PIN dianggap sah dilakukan pemilik akun.</li><li>Satu pengguna hanya boleh memiliki akun sesuai identitasnya; penyalahgunaan (termasuk percobaan mengubah saldo di luar mekanisme resmi) dapat berakibat penutupan akun.</li></ul>
+            <h4>3. Saldo &amp; Deposit</h4>
+            <ul><li>Pembelian hanya dapat dilakukan dengan saldo akun. Deposit dilakukan lewat transfer/QRIS ke tujuan resmi yang tampil di aplikasi dan masuk setelah diverifikasi admin.</li><li>Saldo tidak dapat diuangkan kembali (withdrawal), ditransfer antar akun, dan tidak berbunga. Saldo tidak memiliki masa kedaluwarsa selama akun aktif.</li><li>Nominal deposit yang tidak sesuai atau tidak dapat diverifikasi akan ditolak; pengguna dapat menghubungi admin untuk penyelesaian.</li></ul>
+            <h4>4. Transaksi</h4>
+            <ul><li>Pengguna wajib memeriksa nomor/ID tujuan sebelum konfirmasi. Kesalahan tujuan akibat kelalaian pengguna bukan tanggung jawab LytoosPay bila provider sudah memproses pesanan.</li><li>Status akhir transaksi mengikuti keterangan provider: Sukses, Pending, atau Gagal. Transaksi berstatus Gagal otomatis direfund penuh ke saldo.</li><li>Harga produk dapat berubah mengikuti harga provider dan pengaturan markup pemilik layanan.</li></ul>
+            <h4>5. Larangan</h4>
+            <p>Pengguna dilarang memakai layanan untuk penipuan, pencucian uang, pembelian produk hasil kejahatan, atau aktivitas lain yang melanggar hukum Indonesia. Pelanggaran dapat berakibat pembekuan akun dan pelaporan ke pihak berwenang.</p>
+            <h4>6. Batasan Tanggung Jawab</h4>
+            <p>Gangguan yang berasal dari provider, operator, atau jaringan di luar kendali LytoosPay (termasuk keterlambatan status pending) bukan tanggung jawab LytoosPay, namun admin akan membantu penelusuran sampai status akhir diperoleh.</p>
+            <h4>7. Perubahan</h4>
+            <p>Syarat &amp; Ketentuan ini dapat diperbarui sewaktu-waktu; versi terbaru selalu tersedia di halaman ini dan berlaku sejak diterbitkan.</p>
+        </div>
+    </div>
+
+    <div id="page-privasi" class="page">
+        <div class="header-sub"><button class="btn-back-modern" onclick="tutupHalamanSekunder()"><i class="fa-solid fa-arrow-left"></i></button><h3>Kebijakan Privasi</h3></div>
+        <div class="teks-body">
+            <div class="diperbarui">Terakhir diperbarui: 9 Desember 2026</div>
+            <h4>Data yang Kami Simpan</h4>
+            <ul><li><b>Data akun:</b> nama, alamat email, nomor HP, dan foto profil dari penyedia login (Google/Facebook) atau nomor HP yang kamu daftarkan.</li><li><b>Data transaksi:</b> produk yang dibeli, nomor/ID tujuan, nominal, status, dan nomor seri (SN) — diperlukan sebagai bukti transaksi dan untuk menangani kendala.</li><li><b>Data deposit:</b> nominal, metode pembayaran, dan catatan yang kamu tulis saat meminta top up.</li><li><b>PIN transaksi:</b> disimpan hanya sebagai hash kriptografis (SHA-256) — PIN aslimu tidak pernah disimpan dan tidak dapat dilihat siapa pun.</li></ul>
+            <h4>Penggunaan Data</h4>
+            <p>Data dipakai semata untuk menjalankan layanan: memproses transaksi ke provider, memverifikasi deposit, menampilkan riwayat, dan menangani bantuan. Nomor tujuan diteruskan ke provider (mis. Digiflazz dan operator) sebatas kebutuhan pemrosesan pesanan.</p>
+            <h4>Penyimpanan &amp; Keamanan</h4>
+            <p>Data tersimpan di infrastruktur Google Firebase dengan aturan akses ketat: setiap pengguna hanya dapat mengakses datanya sendiri, saldo hanya dapat diubah oleh sistem server, dan kredensial provider hanya dapat diakses admin. Kami tidak menjual data pribadi pengguna ke pihak mana pun.</p>
+            <h4>Hak Pengguna</h4>
+            <p>Kamu dapat meminta salinan, koreksi, atau penghapusan data akunmu dengan menghubungi admin lewat WhatsApp di halaman Bantuan. Penghapusan akun menghapus data profil; catatan transaksi dapat tetap disimpan sebatas kewajiban pencatatan keuangan.</p>
+            <h4>Perubahan</h4>
+            <p>Kebijakan ini dapat diperbarui; versi terbaru selalu tersedia di halaman ini.</p>
         </div>
     </div>
 
     <!-- BOTTOM NAVBAR BAWAH -->
-    <div class="bottom-nav">
+    <div class="bottom-nav" id="bottom-nav">
         <div class="nav-tab active" id="btn-tab-home" onclick="navigasiTab('home')"><i class="fa-solid fa-house"></i><span>Home</span></div>
-        <div class="nav-tab" id="btn-tab-transaksi" onclick="navigasiTab('transaksi')"><i class="fa-solid fa-arrows-spin"></i><span>Transaksi</span></div>
+        <div class="nav-tab" id="btn-tab-transaksi" onclick="navigasiTab('transaksi')"><i class="fa-solid fa-arrows-spin"></i><span>Transaksi</span><span class="nav-badge" id="badge-pending">0</span></div>
         <div class="nav-tab" id="btn-tab-riwayat" onclick="navigasiTab('riwayat')"><i class="fa-solid fa-clock-rotate-left"></i><span>Riwayat</span></div>
         <div class="nav-tab" id="btn-tab-profil" onclick="navigasiTab('profil')"><i class="fa-solid fa-user"></i><span>Profil</span></div>
     </div>
@@ -572,10 +883,11 @@
     <div id="lp-toast" class="lp-toast"></div>
 </div>
 
-<!-- SDK FIREBASE INTI DAN AUTHENTICATION -->
+<!-- SDK FIREBASE -->
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-functions.js"></script>
 
 <script>
   // PENGATURAN FIREBASE (Jangan Diubah)
@@ -590,10 +902,455 @@
   if (!firebase.apps.length) { firebase.initializeApp(firebaseConfig); }
   const db = firebase.firestore();
   const auth = firebase.auth();
+  const bridge = firebase.functions().httpsCallable('digiflazzBridge');
+
+  // PWA: daftarkan service worker (hanya menangani shell aplikasi, bukan API)
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+  }
 </script>
 
 <script>
-    // DATA MOCK PROVIDER YANG MENGARAH KE FOLDER "logo/..."
+/* LP_PURE_START — fungsi murni (cerminan functions/lib-murni.js; diuji tests/smoke.test.js) */
+function formatRupiah(n) {
+  const v = Math.round(Number(n) || 0);
+  return "Rp " + v.toLocaleString("id-ID");
+}
+function hitungHargaJual(hargaModal, markupMap, kategori) {
+  const modal = Number(hargaModal) || 0;
+  let cfg = null;
+  if (markupMap && typeof markupMap === "object") {
+    cfg = markupMap[kategori] || markupMap.default || null;
+  }
+  if (!cfg) return Math.round(modal);
+  const nilai = Number(cfg.nilai) || 0;
+  let jual;
+  if (cfg.tipe === "nominal") jual = modal + nilai;
+  else jual = modal + (modal * nilai) / 100;
+  return Math.round(jual);
+}
+function normalisasiNomor(nomor) {
+  let d = String(nomor == null ? "" : nomor).replace(/[^\d]/g, "");
+  if (d.startsWith("62")) d = "0" + d.slice(2);
+  return d;
+}
+const LP_PREFIX_OPERATOR = {
+  telkomsel: ["0811", "0812", "0813", "0821", "0822", "0823", "0851", "0852", "0853"],
+  indosat: ["0814", "0815", "0816", "0855", "0856", "0857", "0858"],
+  xl: ["0817", "0818", "0819", "0859", "0877", "0878"],
+  axis: ["0831", "0832", "0833", "0838"],
+  tri: ["0895", "0896", "0897", "0898", "0899"],
+  smartfren: ["0881", "0882", "0883", "0884", "0885", "0886", "0887", "0888", "0889"]
+};
+const LP_NAMA_OPERATOR = { telkomsel: "Telkomsel", indosat: "Indosat", xl: "XL", axis: "AXIS", tri: "Tri", smartfren: "Smartfren" };
+function deteksiOperator(nomor) {
+  const d = normalisasiNomor(nomor);
+  if (d.length < 4) return null;
+  const pre = d.slice(0, 4);
+  for (const id of Object.keys(LP_PREFIX_OPERATOR)) {
+    if (LP_PREFIX_OPERATOR[id].indexOf(pre) !== -1) return { id: id, nama: LP_NAMA_OPERATOR[id] };
+  }
+  return null;
+}
+const LP_KATEGORI_HP = ["pulsa", "internet", "telpon", "sms", "ewallet", "masa_aktif", "info_kartu", "voucher", "perdana"];
+function validasiNomorTujuan(nomor, kategori) {
+  const mentah = String(nomor == null ? "" : nomor).trim();
+  if (!mentah) return { ok: false, pesan: "Nomor / ID tujuan wajib diisi.", nomor: "" };
+  if (LP_KATEGORI_HP.indexOf(kategori) !== -1) {
+    const d = normalisasiNomor(mentah);
+    if (!/^08\d{8,11}$/.test(d)) {
+      return { ok: false, pesan: "Nomor HP tidak valid. Gunakan format 08xxxxxxxxxx (10-13 digit).", nomor: d };
+    }
+    return { ok: true, pesan: "", nomor: d };
+  }
+  if (kategori === "token_pln") {
+    const d = mentah.replace(/[^\d]/g, "");
+    if (!/^\d{8,16}$/.test(d)) return { ok: false, pesan: "Nomor meter / ID pelanggan PLN harus 8-16 digit angka.", nomor: d };
+    return { ok: true, pesan: "", nomor: d };
+  }
+  const bersih = mentah.replace(/\s+/g, "");
+  if (bersih.length < 5) return { ok: false, pesan: "ID tujuan terlalu pendek (minimal 5 karakter).", nomor: bersih };
+  return { ok: true, pesan: "", nomor: bersih };
+}
+/* LP_PURE_END */
+</script>
+
+<script>
+    // ==========================================
+    // KEADAAN APLIKASI
+    // ==========================================
+    const LP = {
+        user: null, profil: null, saldo: 0, isAdmin: false,
+        appConfig: { markup: {}, pembayaran: {}, providerLive: false },
+        transaksi: [], depositSaya: [],
+        adminDeposit: [], adminPengguna: [], adminProduk: [], adminTx: [],
+        adminSiap: false
+    };
+    const LP_KATEGORI = ["pulsa", "internet", "telpon", "sms", "ewallet", "tv_berbayar", "token_pln", "masa_aktif", "info_kartu", "voucher", "perdana", "game", "tagihan", "emoney", "hiburan"];
+    const LP_NAMA_KATEGORI = { pulsa: "Pulsa", internet: "Paket Data", telpon: "Paket Telpon", sms: "Paket SMS", ewallet: "E-Wallet", tv_berbayar: "TV Berbayar", token_pln: "Token PLN", masa_aktif: "Masa Aktif", info_kartu: "Info Kartu", voucher: "Voucher", perdana: "Perdana", game: "Voucher Game", tagihan: "Tagihan", emoney: "E-Money", hiburan: "Hiburan" };
+
+    function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+    function tglDariDoc(d) {
+        const t = d && d.dibuatPada;
+        if (!t) return new Date();
+        if (typeof t.toDate === "function") return t.toDate();
+        return new Date(t);
+    }
+    function formatWaktu(date) { return new Date(date).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+
+    /* Hash PIN: sha256(pin + ':' + uid) — format yang sama dengan server. */
+    async function buatHashPin(pin, uid) {
+        const data = new TextEncoder().encode(String(pin) + ":" + String(uid));
+        const buf = await crypto.subtle.digest("SHA-256", data);
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    // ==========================================
+    // KOMPONEN UI DALAM APLIKASI
+    // ==========================================
+    let _lpResolve = null;
+    function lpOpenSheet(html) {
+        document.getElementById('lp-sheet').innerHTML = html;
+        document.getElementById('lp-overlay').classList.add('show');
+    }
+    function lpCloseSheet(val) {
+        document.getElementById('lp-overlay').classList.remove('show');
+        if (_lpResolve) { const r = _lpResolve; _lpResolve = null; r(val); }
+    }
+    function lpConfirm(opts) {
+        return new Promise((resolve) => {
+            _lpResolve = resolve;
+            const rows = (opts.rows || []).map(r => `<div class="lp-row"><span>${r[0]}</span><b>${esc(r[1])}</b></div>`).join("");
+            lpOpenSheet(`
+                <div class="lp-handle"></div>
+                <h3 class="lp-title">${opts.title || "Konfirmasi"}</h3>
+                ${opts.message ? `<p class="lp-msg">${opts.message}</p>` : ""}
+                ${rows}
+                ${opts.total !== undefined ? `<div class="lp-row lp-total"><span>Total Bayar</span><b>${formatRupiah(opts.total)}</b></div>` : ""}
+                <button class="lp-btn-primary" onclick="lpCloseSheet(true)">${opts.confirmText || "Ya, Lanjutkan"}</button>
+                <button class="lp-btn-ghost" onclick="lpCloseSheet(false)">Batal</button>
+            `);
+        });
+    }
+    function lpInfo(opts) {
+        return new Promise((resolve) => {
+            _lpResolve = resolve;
+            lpOpenSheet(`
+                <div class="lp-handle"></div>
+                <div class="lp-icon ${opts.icon || 'info'}"><i class="fa-solid ${opts.fa || 'fa-circle-info'}"></i></div>
+                <h3 class="lp-title" style="text-align:center;">${opts.title || ""}</h3>
+                <p class="lp-msg" style="text-align:center;">${opts.message || ""}</p>
+                <button class="lp-btn-primary" onclick="lpCloseSheet(true)">${opts.buttonText || "Tutup"}</button>
+            `);
+        });
+    }
+    /* Sheet masukan PIN 6 digit. Resolusi: string PIN atau null bila batal. */
+    function lpPinSheet(judul, pesan) {
+        return new Promise((resolve) => {
+            _lpResolve = resolve;
+            lpOpenSheet(`
+                <div class="lp-handle"></div>
+                <h3 class="lp-title" style="text-align:center;">${judul}</h3>
+                <p class="lp-msg" style="text-align:center;">${pesan || "Masukkan 6 digit PIN transaksi kamu."}</p>
+                <input type="password" id="lp-pin-field" class="lp-pin-input" maxlength="6" inputmode="numeric" autocomplete="off" placeholder="••••••">
+                <button class="lp-btn-primary" onclick="lpSubmitPin()">Lanjutkan</button>
+                <button class="lp-btn-ghost" onclick="lpCloseSheet(null)">Batal</button>
+            `);
+            setTimeout(() => { const f = document.getElementById('lp-pin-field'); if (f) f.focus(); }, 250);
+        });
+    }
+    function lpSubmitPin() {
+        const f = document.getElementById('lp-pin-field');
+        const v = f ? f.value.trim() : "";
+        if (!/^\d{6}$/.test(v)) { lpToast("PIN harus 6 digit angka.", "error"); if (f) { f.classList.add('lp-shake'); setTimeout(() => f.classList.remove('lp-shake'), 500); } return; }
+        lpCloseSheet(v);
+    }
+    /* Sheet buat PIN baru (dua masukan). Resolusi: true bila PIN tersimpan. */
+    function lpBuatPinSheet() {
+        return new Promise((resolve) => {
+            _lpResolve = resolve;
+            lpOpenSheet(`
+                <div class="lp-handle"></div>
+                <h3 class="lp-title" style="text-align:center;">Buat PIN Transaksi</h3>
+                <p class="lp-msg" style="text-align:center;">PIN 6 digit ini dipakai mengonfirmasi setiap pembelian. Jangan pakai tanggal lahir dan jangan bagikan ke siapa pun.</p>
+                <input type="password" id="lp-pin-baru" class="lp-pin-input" maxlength="6" inputmode="numeric" autocomplete="new-password" placeholder="PIN baru" style="margin-bottom:10px;">
+                <input type="password" id="lp-pin-ulang" class="lp-pin-input" maxlength="6" inputmode="numeric" autocomplete="new-password" placeholder="Ulangi PIN">
+                <button class="lp-btn-primary" onclick="lpSimpanPinBaru()">Simpan PIN</button>
+                <button class="lp-btn-ghost" onclick="lpCloseSheet(false)">Batal</button>
+            `);
+            setTimeout(() => { const f = document.getElementById('lp-pin-baru'); if (f) f.focus(); }, 250);
+        });
+    }
+    async function lpSimpanPinBaru() {
+        const a = document.getElementById('lp-pin-baru').value.trim();
+        const b = document.getElementById('lp-pin-ulang').value.trim();
+        if (!/^\d{6}$/.test(a)) { lpToast("PIN harus 6 digit angka.", "error"); return; }
+        if (a !== b) { lpToast("PIN kedua tidak sama. Ulangi ya.", "error"); return; }
+        try {
+            const hash = await buatHashPin(a, LP.user.uid);
+            await db.collection('users').doc(LP.user.uid).set({ pinHash: hash }, { merge: true });
+            if (LP.profil) LP.profil.pinHash = hash;
+            lpCloseSheet(true);
+            lpToast("PIN transaksi tersimpan.", "success");
+        } catch (e) {
+            lpToast("Gagal menyimpan PIN. Coba lagi.", "error");
+        }
+    }
+    function lpToast(msg, type) {
+        const t = document.getElementById('lp-toast');
+        const icons = { success: 'fa-circle-check', error: 'fa-circle-exclamation', info: 'fa-circle-info' };
+        t.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${esc(msg)}</span>`;
+        t.className = 'lp-toast show ' + (type || 'info');
+        clearTimeout(window._lpToastTimer);
+        window._lpToastTimer = setTimeout(() => { t.classList.remove('show'); }, 3200);
+    }
+    function lpProcessing(on, text) {
+        if (text) document.getElementById('lp-processing-text').innerText = text;
+        document.getElementById('lp-processing').classList.toggle('show', !!on);
+    }
+
+    // ==========================================
+    // PWA: prompt pasang aplikasi
+    // ==========================================
+    let _installPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); _installPrompt = e; });
+    function sudahStandalone() { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }
+    async function pasangAplikasi() {
+        if (sudahStandalone()) { lpToast("LytoosPay sudah terpasang sebagai aplikasi.", "success"); return; }
+        if (_installPrompt) {
+            _installPrompt.prompt();
+            const hasil = await _installPrompt.userChoice;
+            _installPrompt = null;
+            if (hasil && hasil.outcome === 'accepted') lpToast("Terima kasih! LytoosPay sedang dipasang.", "success");
+            return;
+        }
+        const ua = navigator.userAgent || "";
+        if (/iphone|ipad|ipod/i.test(ua)) {
+            await lpInfo({ fa: 'fa-brands fa-apple', title: 'Pasang di iPhone / iPad', message: 'Di Safari: tekan tombol <b>Bagikan</b> (ikon kotak dengan panah ke atas), gulir ke bawah, pilih <b>"Tambahkan ke Layar Utama"</b>, lalu tekan <b>Tambah</b>. Ikon LytoosPay akan muncul seperti aplikasi biasa.', buttonText: 'Mengerti' });
+        } else {
+            await lpInfo({ fa: 'fa-mobile-screen-button', title: 'Pasang Aplikasi', message: 'Di Chrome Android: buka menu <b>⋮</b> di kanan atas, pilih <b>"Instal aplikasi"</b> atau <b>"Tambahkan ke Layar Utama"</b>, lalu konfirmasi. Bila menu itu belum muncul, tunggu beberapa detik lalu coba lagi.', buttonText: 'Mengerti' });
+        }
+    }
+
+    // ==========================================
+    // KONTAK ADMIN
+    // ==========================================
+    function hubungiAdminWA() {
+        const wa = (LP.appConfig.pembayaran && LP.appConfig.pembayaran.waAdmin) || "";
+        if (wa) {
+            window.open('https://wa.me/' + wa.replace(/[^\d]/g, '') + '?text=' + encodeURIComponent('Halo Admin LytoosPay, saya butuh bantuan.'), '_blank');
+        } else {
+            lpInfo({ fa: 'fa-brands fa-whatsapp', title: 'Hubungi Admin', message: 'Nomor WhatsApp admin belum diatur pemilik layanan. Sampaikan kendalamu lewat admin toko tempat kamu mendaftar, dan sertakan ID transaksimu.', buttonText: 'Tutup' });
+        }
+    }
+    function salinTeks(teks) {
+        if (navigator.clipboard) navigator.clipboard.writeText(teks).then(() => lpToast("Tersalin: " + teks, "success")).catch(() => lpToast(teks, "info"));
+        else lpToast(teks, "info");
+    }
+
+    // ==========================================
+    // LOGIN & KEADAAN MASUK
+    // ==========================================
+    let confirmationResultObj = null;
+    function tampilFormHP() {
+        document.getElementById('phone-login-box').style.display = 'block';
+        if (!window.recaptchaVerifier) {
+            window.recaptchaVerifier = new firebase.auth.RecaptchaVerifier('btn-kirim-otp', { 'size': 'invisible' });
+        }
+    }
+    function kirimOTP() {
+        let nomor = document.getElementById('phone-number').value.trim();
+        if (!nomor) { lpToast("Masukkan nomor HP dulu.", "error"); return; }
+        if (nomor.startsWith("0")) { nomor = "+62" + nomor.substring(1); }
+        else if (nomor.startsWith("62")) { nomor = "+" + nomor; }
+        let btnOtp = document.getElementById('btn-kirim-otp');
+        btnOtp.innerText = "Mengecek & Mengirim...";
+        btnOtp.disabled = true;
+        auth.signInWithPhoneNumber(nomor, window.recaptchaVerifier)
+            .then((res) => {
+                confirmationResultObj = res;
+                btnOtp.style.display = 'none';
+                document.getElementById('otp-area').style.display = 'block';
+                lpToast("OTP terkirim via SMS ke " + nomor, "success");
+            }).catch((err) => {
+                btnOtp.innerText = "Kirim OTP";
+                btnOtp.disabled = false;
+                lpInfo({ icon: "error", fa: "fa-circle-exclamation", title: "OTP Gagal Terkirim", message: "Pastikan format nomor benar (contoh: 08123456789) lalu coba lagi.", buttonText: "Coba Lagi" });
+                if (window.recaptchaVerifier) { window.recaptchaVerifier.render().then(w => grecaptcha.reset(w)); }
+            });
+    }
+    function verifikasiOTP() {
+        const code = document.getElementById('otp-code').value.trim();
+        if (!confirmationResultObj) { lpToast("Minta kode OTP dulu lewat tombol Kirim OTP.", "error"); return; }
+        if (!code) { lpToast("Masukkan kode OTP!", "error"); return; }
+        confirmationResultObj.confirm(code).catch(() => lpToast("Kode OTP salah atau sudah kedaluwarsa.", "error"));
+    }
+    function loginGoogle() { auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e => lpInfo({ icon: "error", fa: "fa-circle-exclamation", title: "Login Google Gagal", message: esc(e.message), buttonText: "Tutup" })); }
+    function loginFacebook() { auth.signInWithPopup(new firebase.auth.FacebookAuthProvider()).catch(e => lpInfo({ icon: "error", fa: "fa-circle-exclamation", title: "Login Facebook Gagal", message: esc(e.message), buttonText: "Tutup" })); }
+    async function logoutAkun() { const ok = await lpConfirm({ title: "Keluar Akun", message: "Yakin ingin keluar dari LytoosPay?", confirmText: "Ya, Keluar" }); if (ok) auth.signOut(); }
+
+    let _profilDibuat = false;
+    auth.onAuthStateChanged((user) => {
+        if (user) {
+            LP.user = user;
+            document.getElementById('page-login').classList.remove('active');
+
+            let nama = user.displayName || "Pengguna Lytoos";
+            let hp = user.phoneNumber || "-";
+            let email = user.email || "-";
+            let tglDaftar = "-";
+            if (user.metadata && user.metadata.creationTime) {
+                let d = new Date(user.metadata.creationTime);
+                tglDaftar = d.getDate() + "/" + (d.getMonth() + 1) + "/" + d.getFullYear();
+            }
+            document.getElementById('home-name').innerText = nama;
+            document.getElementById('prof-large-name').innerText = nama;
+            document.getElementById('prof-large-phone').innerText = hp;
+            document.getElementById('df-nama').value = nama;
+            document.getElementById('df-email').value = email;
+            document.getElementById('df-hp').value = hp;
+            document.getElementById('df-tgl').value = tglDaftar;
+            let avaURL = user.photoURL ? `<img src="${user.photoURL}" style="width:100%;height:100%;object-fit:cover;">` : `<i class="fa-solid fa-user" style="color:var(--primary); font-size:18px;"></i>`;
+            let avaLargeURL = user.photoURL ? `<img src="${user.photoURL}" style="width:100%;height:100%;object-fit:cover;">` : `<i class="fa-solid fa-user" style="color:white; font-size:40px;"></i>`;
+            document.getElementById('home-avatar').innerHTML = avaURL;
+            document.getElementById('prof-large-avatar').innerHTML = avaLargeURL;
+            const elUid = document.getElementById('adm-uid-saya'); if (elUid) elUid.innerText = user.uid;
+
+            // Dokumen profil + saldo (saldo hanya berubah lewat server; di sini baca saja)
+            const userRef = db.collection('users').doc(user.uid);
+            userRef.onSnapshot((docSnap) => {
+                if (!docSnap.exists) {
+                    if (!_profilDibuat) {
+                        _profilDibuat = true;
+                        userRef.set({ nama: nama, email: user.email || "", hp: user.phoneNumber || "", saldo: 0, dibuatPada: firebase.firestore.FieldValue.serverTimestamp() }).catch(() => { _profilDibuat = false; });
+                    }
+                    return;
+                }
+                LP.profil = docSnap.data();
+                LP.saldo = Number(LP.profil.saldo) || 0;
+                document.getElementById('home-saldo').innerText = formatRupiah(LP.saldo);
+                document.getElementById('df-saldo').value = formatRupiah(LP.saldo);
+                if (LP.profil.username) document.getElementById('df-username').value = LP.profil.username;
+                if (LP.profil.gender) document.getElementById('df-gender').value = LP.profil.gender;
+                if (LP.profil.alamat) document.getElementById('df-alamat').value = LP.profil.alamat;
+                document.getElementById('df-pin-status').innerText = LP.profil.pinHash
+                    ? "PIN transaksi sudah dibuat. Isi kolom di atas hanya bila ingin menggantinya."
+                    : "PIN transaksi BELUM dibuat. Buat sekarang — wajib untuk setiap pembelian.";
+            }, () => {});
+
+            // Konfigurasi aplikasi (markup, pembayaran, status provider)
+            db.collection('config').doc('app').onSnapshot((snap) => {
+                if (snap.exists) {
+                    const d = snap.data();
+                    LP.appConfig.markup = d.markup || {};
+                    LP.appConfig.pembayaran = d.pembayaran || {};
+                    LP.appConfig.providerLive = d.providerLive === true;
+                }
+                const demo = !LP.appConfig.providerLive;
+                document.getElementById('demo-banner').classList.toggle('show', demo);
+                document.getElementById('chip-mode-demo').style.display = demo ? 'inline-block' : 'none';
+                renderMetodeDeposit();
+            }, () => {});
+
+            // Cek admin: dokumen config/admin hanya terbaca oleh UID yang terdaftar
+            db.collection('config').doc('admin').get().then((snap) => {
+                LP.isAdmin = !!(snap.exists && (snap.data().uids || []).indexOf(user.uid) !== -1);
+                document.getElementById('menu-admin').style.display = LP.isAdmin ? 'flex' : 'none';
+                if (LP.isAdmin) mulaiListenerAdmin();
+            }).catch(() => { LP.isAdmin = false; });
+
+            // Riwayat transaksi dari Firestore (bukan lagi localStorage)
+            db.collection('transactions').where('uid', '==', user.uid).limit(100)
+              .onSnapshot((snap) => {
+                  LP.transaksi = snap.docs.map(d => Object.assign({ refId: d.id }, d.data()));
+                  LP.transaksi.sort((a, b) => tglDariDoc(b) - tglDariDoc(a));
+                  renderRiwayat(); renderTransaksi(); perbaruiBadgePending();
+              }, () => {});
+
+            // Deposit milik sendiri
+            db.collection('deposits').where('uid', '==', user.uid).limit(50)
+              .onSnapshot((snap) => {
+                  LP.depositSaya = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+                  LP.depositSaya.sort((a, b) => tglDariDoc(b) - tglDariDoc(a));
+                  renderDepositSaya();
+              }, () => {});
+
+            navigasiTab('home');
+        } else {
+            LP.user = null; LP.profil = null; LP.isAdmin = false; LP.adminSiap = false;
+            document.querySelectorAll('.app-container > .page').forEach(p => p.classList.remove('active'));
+            document.getElementById('page-login').classList.add('active');
+        }
+    });
+
+    function perbaruiBadgePending() {
+        const n = LP.transaksi.filter(t => t.status === 'Pending').length;
+        const b = document.getElementById('badge-pending');
+        b.innerText = n;
+        b.classList.toggle('show', n > 0);
+    }
+
+    // Simpan profil (hanya field profil — rules menolak perubahan saldo dari klien)
+    function simpanProfil() {
+        const user = auth.currentUser;
+        if (!user) return;
+        const profil = {
+            username: document.getElementById('df-username').value.trim(),
+            gender: document.getElementById('df-gender').value,
+            alamat: document.getElementById('df-alamat').value.trim()
+        };
+        db.collection('users').doc(user.uid).set(profil, { merge: true })
+          .then(() => lpToast("Perubahan profil tersimpan.", "success"))
+          .catch(() => lpToast("Gagal menyimpan profil. Coba lagi.", "error"));
+    }
+    async function simpanPinDariPengaturan() {
+        const pin = document.getElementById('df-pin').value.trim();
+        if (!/^\d{6}$/.test(pin)) { lpToast("PIN harus 6 digit angka.", "error"); return; }
+        try {
+            const hash = await buatHashPin(pin, LP.user.uid);
+            await db.collection('users').doc(LP.user.uid).set({ pinHash: hash }, { merge: true });
+            document.getElementById('df-pin').value = "";
+            lpToast("PIN transaksi tersimpan.", "success");
+        } catch (e) { lpToast("Gagal menyimpan PIN. Coba lagi.", "error"); }
+    }
+</script>
+
+<script>
+    // ==========================================
+    // NAVIGASI
+    // ==========================================
+    const LP_HALAMAN_SEKUNDER = ['page-sub-kategori', 'page-form-nominal', 'page-struk', 'page-deposit', 'page-admin', 'page-bantuan', 'page-syarat', 'page-privasi'];
+    function sembunyikanSemuaHalaman() {
+        document.querySelectorAll('.app-container > .page').forEach(p => p.classList.remove('active'));
+    }
+    function tampilkanHalaman(id) {
+        sembunyikanSemuaHalaman();
+        document.getElementById(id).classList.add('active');
+        window.scrollTo(0, 0);
+    }
+    function navigasiTab(target) {
+        if (!auth.currentUser) return;
+        sembunyikanSemuaHalaman();
+        document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+        document.getElementById(`tab-${target}`).classList.add('active');
+        document.getElementById(`btn-tab-${target}`).classList.add('active');
+        window.scrollTo(0, 0);
+    }
+    function tutupHalamanSekunder() {
+        if (auth.currentUser) navigasiTab('home');
+        else { sembunyikanSemuaHalaman(); document.getElementById('page-login').classList.add('active'); }
+    }
+    function bukaHalamanTeks(nama) { tampilkanHalaman('page-' + nama); }
+    function switchProfTab(tabName) {
+        document.querySelectorAll('.p-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.p-section').forEach(s => s.classList.remove('active'));
+        document.getElementById('ptab-' + tabName).classList.add('active');
+        document.getElementById('psec-' + tabName).classList.add('active');
+    }
+
+    // ==========================================
+    // KATALOG PRODUK
+    // ==========================================
     const DATA_ROUTING = {
         'pulsa': { title: 'Pilih Operator Pulsa', items: [
             { id: 'telkomsel', name: 'Telkomsel', desc: 'Pulsa Telkomsel', img: 'logo/logo-telkomsel.png' },
@@ -640,231 +1397,14 @@
 
     let currentSelectedCategory = "";
     let currentSelectedProvider = "";
-    let subTypeSelection = "reguler"; 
-    
-    // ==========================================
-    // SISTEM TAB PROFIL BARU
-    // ==========================================
-    function switchProfTab(tabName) {
-        document.querySelectorAll('.p-tab').forEach(t => t.classList.remove('active'));
-        document.querySelectorAll('.p-section').forEach(s => s.classList.remove('active'));
-        document.getElementById('ptab-' + tabName).classList.add('active');
-        document.getElementById('psec-' + tabName).classList.add('active');
-    }
-
-    // ==========================================
-    // LOGIKA LOGIN FIREBASE & PENGISIAN PROFIL
-    // ==========================================
-    let confirmationResultObj = null;
-
-    auth.onAuthStateChanged((user) => {
-        if (user) {
-            document.getElementById('page-login').classList.remove('active');
-            
-            // Siapkan Data Pengguna
-            let nama = user.displayName || "Pengguna Lytoos";
-            let hp = user.phoneNumber || "-";
-            let email = user.email || "-";
-            
-            let tglDaftar = "-";
-            if (user.metadata && user.metadata.creationTime) {
-                let d = new Date(user.metadata.creationTime);
-                tglDaftar = d.getDate() + "/" + (d.getMonth()+1) + "/" + d.getFullYear();
-            }
-
-            // Tulis ke UI Aplikasi
-            document.getElementById('home-name').innerText = nama;
-            document.getElementById('prof-large-name').innerText = nama;
-            document.getElementById('prof-large-phone').innerText = hp;
-            document.getElementById('df-nama').value = nama;
-            document.getElementById('df-email').value = email;
-            document.getElementById('df-hp').value = hp;
-            document.getElementById('df-tgl').value = tglDaftar;
-
-            // Tulis Foto Profil
-            let avaURL = user.photoURL ? `<img src="${user.photoURL}" style="width:100%;height:100%;object-fit:cover;">` : `<i class="fa-solid fa-user" style="color:var(--primary); font-size:18px;"></i>`;
-            let avaLargeURL = user.photoURL ? `<img src="${user.photoURL}" style="width:100%;height:100%;object-fit:cover;">` : `<i class="fa-solid fa-user" style="color:white; font-size:40px;"></i>`;
-            
-            document.getElementById('home-avatar').innerHTML = avaURL;
-            document.getElementById('prof-large-avatar').innerHTML = avaLargeURL;
-
-            // Saldo akun dari Firestore (dokumen users/{uid}, field 'saldo'); tetap Rp 0 bila belum ada
-            db.collection('users').doc(user.uid).onSnapshot((docSnap) => {
-                const elSaldo = document.getElementById('home-saldo');
-                if (elSaldo && docSnap.exists && docSnap.data().saldo !== undefined) {
-                    elSaldo.innerText = "Rp " + Number(docSnap.data().saldo).toLocaleString('id-ID');
-                }
-            }, () => { /* abaikan: saldo tetap tampilan awal */ });
-
-            muatProfilTersimpan();
-            renderRiwayat();
-
-        } else {
-            // Paksa masuk halaman login
-            document.querySelectorAll('.app-container > .page').forEach(p => p.classList.remove('active'));
-            document.getElementById('page-login').classList.add('active');
-        }
-    });
-
-    // ==========================================
-    // KOMPONEN UI DALAM APLIKASI (pengganti alert/confirm browser)
-    // ==========================================
-    let _lpResolve = null;
-    function lpOpenSheet(html) {
-        document.getElementById('lp-sheet').innerHTML = html;
-        document.getElementById('lp-overlay').classList.add('show');
-    }
-    function lpCloseSheet(val) {
-        document.getElementById('lp-overlay').classList.remove('show');
-        if (_lpResolve) { const r = _lpResolve; _lpResolve = null; r(val); }
-    }
-    function lpConfirm(opts) {
-        return new Promise((resolve) => {
-            _lpResolve = resolve;
-            const rows = (opts.rows || []).map(r => `<div class="lp-row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join("");
-            lpOpenSheet(`
-                <div class="lp-handle"></div>
-                <h3 class="lp-title">${opts.title || "Konfirmasi"}</h3>
-                ${opts.message ? `<p class="lp-msg">${opts.message}</p>` : ""}
-                ${rows}
-                ${opts.total !== undefined ? `<div class="lp-row lp-total"><span>Total Bayar</span><b>Rp ${Number(opts.total).toLocaleString('id-ID')}</b></div>` : ""}
-                <button class="lp-btn-primary" onclick="lpCloseSheet(true)">${opts.confirmText || "Ya, Lanjutkan"}</button>
-                <button class="lp-btn-ghost" onclick="lpCloseSheet(false)">Batal</button>
-            `);
-        });
-    }
-    function lpInfo(opts) {
-        return new Promise((resolve) => {
-            _lpResolve = resolve;
-            lpOpenSheet(`
-                <div class="lp-handle"></div>
-                <div class="lp-icon ${opts.icon || 'info'}"><i class="fa-solid ${opts.fa || 'fa-circle-info'}"></i></div>
-                <h3 class="lp-title" style="text-align:center;">${opts.title || ""}</h3>
-                <p class="lp-msg" style="text-align:center;">${opts.message || ""}</p>
-                <button class="lp-btn-primary" onclick="lpCloseSheet(true)">${opts.buttonText || "Tutup"}</button>
-            `);
-        });
-    }
-    function lpToast(msg, type) {
-        const t = document.getElementById('lp-toast');
-        const icons = { success: 'fa-circle-check', error: 'fa-circle-exclamation', info: 'fa-circle-info' };
-        t.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${msg}</span>`;
-        t.className = 'lp-toast show ' + (type || 'info');
-        clearTimeout(window._lpToastTimer);
-        window._lpToastTimer = setTimeout(() => { t.classList.remove('show'); }, 3200);
-    }
-    function lpProcessing(on, text) {
-        if (text) document.getElementById('lp-processing-text').innerText = text;
-        document.getElementById('lp-processing').classList.toggle('show', !!on);
-    }
-    function lpTopUp() {
-        lpInfo({ fa: 'fa-wallet', title: 'Top Up Saldo', message: 'Untuk mengisi saldo, transfer ke rekening admin LytoosPay, lalu kirim bukti transfer ke menu Hubungi CS agar saldo ditambahkan ke akunmu.', buttonText: 'Mengerti' });
-    }
-    function lpQris() {
-        lpInfo({ fa: 'fa-qrcode', title: 'QRIS', message: 'Pembayaran QRIS sedang disiapkan. Untuk saat ini gunakan Top Up manual lewat admin.', buttonText: 'Mengerti' });
-    }
-
-    // Fitur Login
-    function tampilFormHP() {
-        document.getElementById('phone-login-box').style.display = 'block';
-        if(!window.recaptchaVerifier) {
-            window.recaptchaVerifier = new firebase.auth.RecaptchaVerifier('btn-kirim-otp', { 'size': 'invisible' });
-        }
-    }
-
-    function kirimOTP() {
-        let nomor = document.getElementById('phone-number').value.trim();
-        if(!nomor) { lpToast("Masukkan nomor HP dulu.", "error"); return; }
-
-        // Ubah 08 jadi +62 otomatis agar tidak error
-        if (nomor.startsWith("0")) { nomor = "+62" + nomor.substring(1); } 
-        else if (nomor.startsWith("62")) { nomor = "+" + nomor; }
-
-        let btnOtp = document.getElementById('btn-kirim-otp');
-        btnOtp.innerText = "Mengecek & Mengirim...";
-        btnOtp.disabled = true;
-
-        auth.signInWithPhoneNumber(nomor, window.recaptchaVerifier)
-            .then((res) => {
-                confirmationResultObj = res;
-                btnOtp.style.display = 'none';
-                document.getElementById('otp-area').style.display = 'block';
-                lpToast("OTP terkirim via SMS ke " + nomor, "success");
-            }).catch((err) => { 
-                btnOtp.innerText = "Kirim OTP";
-                btnOtp.disabled = false;
-                lpInfo({icon:"error", fa:"fa-circle-exclamation", title:"OTP Gagal Terkirim", message:"Pastikan format nomor benar (contoh: 08123456789) lalu coba lagi.", buttonText:"Coba Lagi"});
-                if(window.recaptchaVerifier) { window.recaptchaVerifier.render().then(w => grecaptcha.reset(w)); }
-            });
-    }
-
-    function verifikasiOTP() {
-        const code = document.getElementById('otp-code').value.trim();
-        if (!confirmationResultObj) { lpToast("Minta kode OTP dulu lewat tombol Kirim OTP.", "error"); return; }
-        if (!code) { lpToast("Masukkan kode OTP!", "error"); return; }
-        confirmationResultObj.confirm(code).catch(() => lpToast("Kode OTP salah atau sudah kedaluwarsa.", "error"));
-    }
-
-    // Simpan perubahan profil (lokal + Firestore users/{uid} bila memungkinkan)
-    function simpanProfil() {
-        const profil = {
-            username: document.getElementById('df-username').value.trim(),
-            gender: document.getElementById('df-gender').value,
-            alamat: document.getElementById('df-alamat').value.trim()
-        };
-        try { localStorage.setItem('lytoospay_profil', JSON.stringify(profil)); } catch (e) {}
-        const user = auth.currentUser;
-        if (user) {
-            db.collection('users').doc(user.uid).set(profil, { merge: true })
-              .catch(() => { /* tersimpan lokal saja bila Firestore menolak */ });
-        }
-        lpToast("Perubahan profil tersimpan.", "success");
-    }
-
-    function muatProfilTersimpan() {
-        try {
-            const profil = JSON.parse(localStorage.getItem('lytoospay_profil') || 'null');
-            if (!profil) return;
-            if (profil.username) document.getElementById('df-username').value = profil.username;
-            if (profil.gender) document.getElementById('df-gender').value = profil.gender;
-            if (profil.alamat) document.getElementById('df-alamat').value = profil.alamat;
-        } catch (e) {}
-    }
-
-    function loginGoogle() { auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e => lpInfo({icon:"error", fa:"fa-circle-exclamation", title:"Login Google Gagal", message:e.message, buttonText:"Tutup"})); }
-    function loginFacebook() { auth.signInWithPopup(new firebase.auth.FacebookAuthProvider()).catch(e => lpInfo({icon:"error", fa:"fa-circle-exclamation", title:"Login Facebook Gagal", message:e.message, buttonText:"Tutup"})); }
-    async function logoutAkun() { const ok = await lpConfirm({ title: "Keluar Akun", message: "Yakin ingin keluar dari LytoosPay?", confirmText: "Ya, Keluar" }); if (ok) auth.signOut(); }
-
-    // BANNER SLIDER
-    let slideIndex = 0;
-    setInterval(() => { const slider = document.getElementById('slider'); if(slider && slider.children.length > 1) { slideIndex = (slideIndex + 1) % slider.children.length; slider.style.transform = `translateX(-${slideIndex * 100}%)`; } }, 4000);
-
-    // ==========================================
-    // SISTEM NAVIGASI BAWAH & ALUR TRANSAKSI
-    // ==========================================
-    function navigasiTab(target) {
-        if(!auth.currentUser) return; // Kunci tab jika belum login
-        document.querySelectorAll('.app-container > .page').forEach(p => p.classList.remove('active'));
-        document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
-        document.getElementById('page-sub-kategori').classList.remove('active');
-        document.getElementById('page-form-nominal').classList.remove('active');
-        document.getElementById('page-struk').classList.remove('active');
-        
-        document.getElementById(`tab-${target}`).classList.add('active');
-        document.getElementById(`btn-tab-${target}`).classList.add('active');
-        if (target === 'transaksi') renderTransaksi();
-        if (target === 'riwayat') renderRiwayat();
-    }
+    let subTypeSelection = "reguler";
 
     function bukaNavBertingkat(kategoriKey) {
         currentSelectedCategory = kategoriKey;
         const routing = DATA_ROUTING[kategoriKey];
-        if(!routing) return;
-        
-        document.getElementById('tab-home').classList.remove('active');
-        document.getElementById('page-sub-kategori').classList.add('active');
+        if (!routing) return;
+        tampilkanHalaman('page-sub-kategori');
         document.getElementById('sub-kategori-title').innerText = routing.title;
-        
         let container = document.getElementById('sub-kategori-container');
         container.innerHTML = "";
         routing.items.forEach(item => {
@@ -875,163 +1415,192 @@
                         <div class="sub-item-info"><h4 style="margin: 0;">${item.name}</h4><p style="margin: 0;">${item.desc}</p></div>
                     </div>
                     <i class="fa-solid fa-chevron-right" style="color:#cbd5e0"></i>
-                </div>
-            `;
+                </div>`;
         });
     }
-
     function bukaFormAkhir(providerId, providerName) {
         currentSelectedProvider = providerId;
-        document.getElementById('page-sub-kategori').classList.remove('active');
-        document.getElementById('page-form-nominal').classList.add("active");
+        tampilkanHalaman('page-form-nominal');
         document.getElementById('form-nominal-title').innerText = providerName;
-        document.getElementById('global-input-tujuan').value = ""; 
-        
-        let radioWrapper = document.getElementById('wrapper-radio-opsi');
-        radioWrapper.style.display = (providerId === 'telkomsel') ? "block" : "none";
+        document.getElementById('global-input-tujuan').value = "";
+        document.getElementById('deteksi-operator').innerText = "";
+        document.getElementById('wrapper-radio-opsi').style.display = (providerId === 'telkomsel') ? "block" : "none";
         muatDaftarNominalFirestore(currentSelectedCategory, providerId);
     }
-
     function bukaFormNominalDirect(kategori, provider, title) {
         currentSelectedCategory = kategori;
         currentSelectedProvider = provider;
-        document.getElementById('tab-home').classList.remove('active');
-        document.getElementById('page-form-nominal').classList.add("active");
+        tampilkanHalaman('page-form-nominal');
         document.getElementById('form-nominal-title').innerText = title;
         document.getElementById('wrapper-radio-opsi').style.display = "none";
-        document.getElementById('global-input-tujuan').value = ""; 
+        document.getElementById('global-input-tujuan').value = "";
+        document.getElementById('deteksi-operator').innerText = "";
         muatDaftarNominalFirestore(kategori, provider);
     }
-
     function setRadioOpsi(id) {
         document.querySelectorAll('.radio-tile').forEach(r => r.classList.remove('selected'));
         document.getElementById(`rad-${id}`).classList.add('selected');
         subTypeSelection = id === 1 ? "reguler" : "byu";
         muatDaftarNominalFirestore(currentSelectedCategory, currentSelectedProvider);
     }
+    function kembaliKeDua() { navigasiTab('home'); }
+    function kembaliKeSub() {
+        if (DATA_ROUTING[currentSelectedCategory]) {
+            tampilkanHalaman('page-sub-kategori');
+        } else {
+            navigasiTab('home');
+        }
+    }
 
-    // ==========================================
-    // CORE ENGINE FIRESTORE (Pencarian Produk Anti-Error)
-    // ==========================================
+    /* Petunjuk operator otomatis saat mengetik nomor */
+    document.getElementById('global-input-tujuan').addEventListener('input', function () {
+        const el = document.getElementById('deteksi-operator');
+        if (LP_KATEGORI_HP.indexOf(currentSelectedCategory) === -1) { el.innerText = ""; return; }
+        const op = deteksiOperator(this.value);
+        el.innerText = op ? ("Operator terdeteksi: " + op.nama) : "";
+    });
+
     function muatDaftarNominalFirestore(kategori, provider) {
         let container = document.getElementById('global-nominal-container');
         container.innerHTML = "<div style='grid-column:1/3; text-align:center; padding:20px;'><i class='fa-solid fa-spinner fa-spin'></i> Mencari produk...</div>";
-
-        // Hanya mencari berdasarkan provider agar tidak kena error Missing Index Firebase
         db.collection("products").where("provider", "==", provider).get()
           .then((querySnapshot) => {
               container.innerHTML = "";
-              if(querySnapshot.empty) { container.innerHTML = "<div style='grid-column:1/3; text-align:center; color:red; font-size:12px; padding:20px;'>Produk belum tersedia.</div>"; return; }
-              
+              if (querySnapshot.empty) { container.innerHTML = "<div class='keadaan-kosong' style='grid-column:1/3;'><i class='fa-solid fa-box-open'></i>Produk belum tersedia untuk pilihan ini.</div>"; return; }
               let listProduk = [];
               querySnapshot.forEach(doc => {
                   let pData = doc.data();
-                  // Robot filter kategori secara manual disini
-                  if(pData.kategori !== kategori) return;
-                  
-                  if(provider === 'telkomsel') {
-                      if(subTypeSelection === 'byu' && !pData.sku.toLowerCase().includes('byu')) return;
-                      if(subTypeSelection === 'reguler' && pData.sku.toLowerCase().includes('byu')) return;
+                  if (pData.kategori !== kategori) return;
+                  if (pData.aktif === false) return;
+                  if (provider === 'telkomsel') {
+                      if (subTypeSelection === 'byu' && !String(pData.sku).toLowerCase().includes('byu')) return;
+                      if (subTypeSelection === 'reguler' && String(pData.sku).toLowerCase().includes('byu')) return;
                   }
+                  pData.hargaJual = hitungHargaJual(pData.harga, LP.appConfig.markup, pData.kategori);
                   listProduk.push(pData);
               });
-
-              if(listProduk.length === 0) { container.innerHTML = "<div style='grid-column:1/3; text-align:center; color:red; font-size:12px; padding:20px;'>Produk kosong di kategori ini.</div>"; return; }
-              
-              listProduk.sort((a,b) => Number(a.harga) - Number(b.harga));
+              if (listProduk.length === 0) { container.innerHTML = "<div class='keadaan-kosong' style='grid-column:1/3;'><i class='fa-solid fa-box-open'></i>Produk kosong di kategori ini.</div>"; return; }
+              listProduk.sort((a, b) => a.hargaJual - b.hargaJual);
               window._produkSaatIni = listProduk;
               listProduk.forEach((produk, idx) => {
-                  container.innerHTML += `<div class="nominal-card" onclick="pilihProduk(${idx})"><div class="nom-title">${produk.nama_produk}</div><div><div class="nom-price">Rp ${Number(produk.harga).toLocaleString('id-ID')}</div><div class="nom-code">SKU: ${produk.sku}</div></div></div>`;
+                  container.innerHTML += `<div class="nominal-card" onclick="pilihProduk(${idx})"><div class="nom-title">${esc(produk.nama_produk)}</div><div><div class="nom-price">${formatRupiah(produk.hargaJual)}</div><div class="nom-code">SKU: ${esc(produk.sku)}</div></div></div>`;
               });
           })
-          .catch(err => { container.innerHTML = "<div style='grid-column:1/3; text-align:center; color:red;'>Gagal memuat database.</div>"; });
+          .catch(() => { container.innerHTML = "<div class='keadaan-kosong' style='grid-column:1/3;'><i class='fa-solid fa-triangle-exclamation'></i>Gagal memuat database. Periksa koneksimu lalu coba lagi.</div>"; });
     }
 
     // ==========================================
-    // TRANSAKSI & STRUK KERTAS
+    // TRANSAKSI (lewat Cloud Function digiflazzBridge)
     // ==========================================
     function pilihProduk(idx) {
         const produk = (window._produkSaatIni || [])[idx];
         if (!produk) return;
-        eksekusiPembelianOrder(produk.sku, produk.nama_produk, Number(produk.harga));
+        eksekusiPembelianOrder(produk);
     }
 
     let _sedangProses = false;
-    async function eksekusiPembelianOrder(sku, namaProduk, harga) {
+    async function eksekusiPembelianOrder(produk) {
         if (_sedangProses) return;
         const inputTujuan = document.getElementById('global-input-tujuan');
-        let nomorTujuan = inputTujuan.value.trim();
-        if (!nomorTujuan) {
-            lpToast("Nomor HP / ID Target wajib dimasukkan!", "error");
+        const valid = validasiNomorTujuan(inputTujuan.value, produk.kategori);
+        if (!valid.ok) {
+            lpToast(valid.pesan, "error");
             inputTujuan.classList.add('lp-shake');
             inputTujuan.focus();
             setTimeout(() => inputTujuan.classList.remove('lp-shake'), 500);
             return;
         }
+        const tujuan = valid.nomor;
+        const hargaJual = hitungHargaJual(produk.harga, LP.appConfig.markup, produk.kategori);
+        const op = deteksiOperator(tujuan);
 
         const yakin = await lpConfirm({
             title: "Konfirmasi Pembelian",
-            rows: [["Produk", namaProduk], ["Tujuan", nomorTujuan], ["SKU", sku]],
-            total: harga,
+            rows: [["Produk", produk.nama_produk], ["Tujuan", tujuan], ["Operator", op ? op.nama : "-"], ["Saldo kamu", formatRupiah(LP.saldo)]],
+            total: hargaJual,
             confirmText: "Bayar Sekarang"
         });
         if (!yakin) return;
 
-        const LINK_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyawrjcfIRfr2Ch4WBIwhx2E-iUwG_Z3lcG79mjv574boopSURi_WgMsR3D26uYCZEY/exec";
+        if (!LP.profil || !LP.profil.pinHash) {
+            const info = await lpInfo({ fa: 'fa-key', title: 'Buat PIN Dulu Yuk', message: 'Untuk keamanan, setiap pembelian wajib PIN transaksi 6 digit. Buat PIN-mu sekarang — hanya perlu sekali.', buttonText: 'Buat PIN' });
+            if (!info) return;
+            const dibuat = await lpBuatPinSheet();
+            if (!dibuat) return;
+        }
+
+        const pin = await lpPinSheet("PIN Transaksi", "Konfirmasi pembelian " + produk.nama_produk + " seharga " + formatRupiah(hargaJual) + ".");
+        if (!pin) return;
+
         _sedangProses = true;
         lpProcessing(true, "Menghubungi provider...");
-
         try {
-            const res = await fetch(LINK_APPS_SCRIPT_URL, { method: "POST", body: JSON.stringify({ sku: sku, tujuan: nomorTujuan }) });
-            const teks = await res.text();
-            let hasil;
-            try { hasil = JSON.parse(teks); }
-            catch (e) {
-                lpProcessing(false);
-                console.error("Jawaban server:", teks);
-                await lpInfo({ icon: "error", fa: "fa-circle-exclamation", title: "Jawaban Server Tidak Terbaca", message: "Transaksi TIDAK dicatat sebagai berhasil. Coba lagi beberapa saat, atau hubungi CS bila saldo terpotong.", buttonText: "Tutup" });
-                return;
-            }
-
-            // Bentuk jawaban jembatan (Digiflazz via Apps Script): { data: { status, message, sn, ref_id, ... } }
-            const data = (hasil && hasil.data) ? hasil.data : (hasil || {});
-            const statusMentah = String(data.status || "").toLowerCase();
-            const pesan = data.message || hasil.message || "";
-            let txId = data.ref_id || ("LP" + new Date().getTime());
-            let waktuStr = new Date().toLocaleString('id-ID');
+            const hasil = await bridge({ action: 'order', sku: produk.sku, tujuan: tujuan, pin: pin });
             lpProcessing(false);
-
-            if (statusMentah.includes("gagal") || statusMentah === "failed" || statusMentah === "error") {
-                simpanRiwayatPenjualan(waktuStr, txId, namaProduk, nomorTujuan, harga, "GAGAL", data.sn || "-");
-                await lpInfo({ icon: "error", fa: "fa-circle-xmark", title: "Transaksi Gagal", message: (pesan ? pesan + "<br><br>" : "") + "Produk: " + namaProduk + "<br>Tujuan: " + nomorTujuan + "<br>ID: " + txId, buttonText: "Tutup" });
-                return;
-            }
-
-            const statusStruk = (statusMentah.includes("pending") || statusMentah.includes("proses")) ? "PENDING" : "BERHASIL";
-            const snAsli = data.sn || data.serial_number || "-";
-            bukaStrukKertas(waktuStr, txId, namaProduk, nomorTujuan, harga, snAsli, statusStruk);
-            simpanRiwayatPenjualan(waktuStr, txId, namaProduk, nomorTujuan, harga, statusStruk, snAsli);
+            const tx = hasil.data && hasil.data.transaksi;
+            if (!tx) throw new Error("Jawaban server tidak lengkap.");
+            bukaStrukKertas({
+                refId: tx.refId, dibuatPada: new Date(), namaProduk: tx.namaProduk, tujuan: tx.tujuan,
+                hargaJual: tx.hargaJual, status: tx.status, sn: tx.sn, pesan: tx.pesan, demo: tx.demo
+            });
+            if (tx.status === 'Gagal') lpToast("Transaksi gagal — saldo dikembalikan.", "error");
         } catch (err) {
             lpProcessing(false);
-            await lpInfo({ icon: "error", fa: "fa-triangle-exclamation", title: "Koneksi Bermasalah", message: "Gagal menghubungi server pembayaran. Periksa internetmu lalu coba lagi.", buttonText: "Tutup" });
+            const pesan = (err && err.message) || "Terjadi kesalahan.";
+            if (pesan.indexOf('PIN_BELUM_DIBUAT') !== -1) {
+                const dibuat = await lpBuatPinSheet();
+                if (dibuat) lpToast("PIN tersimpan. Silakan ulangi pembelian.", "success");
+            } else {
+                await lpInfo({ icon: "error", fa: "fa-triangle-exclamation", title: "Transaksi Tidak Berhasil", message: esc(pesan), buttonText: "Tutup" });
+            }
         } finally {
             _sedangProses = false;
         }
     }
 
-    function bukaStrukKertas(waktu, id, produk, tujuan, harga, sn, status) {
-        document.querySelectorAll('.app-container > .page').forEach(pg => pg.classList.remove('active'));
-        document.getElementById('page-struk').classList.add('active');
-        document.getElementById('st-waktu').innerText = waktu; document.getElementById('st-id').innerText = id;
-        document.getElementById('st-produk').innerText = produk; document.getElementById('st-tujuan').innerText = tujuan;
-        document.getElementById('st-sn').innerText = sn; document.getElementById('st-harga').innerText = "Rp " + Number(harga).toLocaleString('id-ID');
-        const badge = document.getElementById('st-status-badge');
-        const st = (status || "BERHASIL").toUpperCase();
-        badge.innerText = st;
-        badge.style.background = st === "PENDING" ? "rgba(237, 137, 54, 0.15)" : (st === "GAGAL" ? "rgba(220, 53, 69, 0.15)" : "rgba(40, 167, 69, 0.15)");
-        badge.style.color = st === "PENDING" ? "#dd6b20" : (st === "GAGAL" ? "var(--danger)" : "var(--success)");
+    async function cekStatusTx(refId) {
+        lpProcessing(true, "Mengecek status ke provider...");
+        try {
+            await bridge({ action: 'cekStatus', refId: refId });
+            lpToast("Status diperbarui.", "success");
+        } catch (err) {
+            lpToast((err && err.message) || "Gagal mengecek status.", "error");
+        } finally {
+            lpProcessing(false);
+        }
     }
+    function cekStatusStruk() { if (window._strukRefId) cekStatusTx(window._strukRefId); }
 
+    // ==========================================
+    // STRUK & RIWAYAT (Firestore)
+    // ==========================================
+    function statusLabel(st) { return st === 'Sukses' ? 'BERHASIL' : (st === 'Pending' ? 'PENDING' : 'GAGAL'); }
+    function chipStatus(st) { return st === 'Sukses' ? 'chip-sukses' : (st === 'Pending' ? 'chip-pending' : 'chip-gagal'); }
+    function ikonStatus(st) { return st === 'Sukses' ? 'fa-check' : (st === 'Pending' ? 'fa-hourglass-half' : 'fa-xmark'); }
+    function warnaStatus(st) { return st === 'Sukses' ? 'var(--success)' : (st === 'Pending' ? 'var(--warning)' : 'var(--danger)'); }
+
+    function bukaStrukKertas(item) {
+        window._strukRefId = item.refId;
+        tampilkanHalaman('page-struk');
+        document.getElementById('st-waktu').innerText = formatWaktu(tglDariDoc(item));
+        document.getElementById('st-id').innerText = item.refId || '-';
+        document.getElementById('st-produk').innerText = item.namaProduk || '-';
+        document.getElementById('st-tujuan').innerText = item.tujuan || '-';
+        document.getElementById('st-sn').innerText = item.sn || '-';
+        document.getElementById('st-pesan').innerText = item.pesan || '-';
+        document.getElementById('st-harga').innerText = formatRupiah(item.hargaJual);
+        document.getElementById('st-demo-row').style.display = item.demo ? 'block' : 'none';
+        const badge = document.getElementById('st-status-badge');
+        const st = item.status || 'Pending';
+        badge.innerText = statusLabel(st);
+        badge.style.background = st === 'Pending' ? "rgba(237, 137, 54, 0.15)" : (st === 'Gagal' ? "rgba(220, 53, 69, 0.15)" : "rgba(40, 167, 69, 0.15)");
+        badge.style.color = warnaStatus(st);
+        document.getElementById('st-btn-cek').style.display = st === 'Pending' ? 'block' : 'none';
+    }
+    function bukaStrukDariTx(refId) {
+        const item = LP.transaksi.find(t => t.refId === refId) || LP.adminTx.find(t => t.refId === refId);
+        if (item) bukaStrukKertas(item);
+    }
     function bagikanStruk() {
         const teksStruk = [
             "STRUK LYTOOSPAY (" + document.getElementById('st-status-badge').innerText + ")",
@@ -1050,74 +1619,350 @@
             lpInfo({ fa: 'fa-receipt', title: 'Struk LytoosPay', message: teksStruk.replace(/\n/g, '<br>'), buttonText: 'Tutup' });
         }
     }
+    function tutupStruk() { navigasiTab('riwayat'); }
 
-    function tutupStruk() { document.getElementById('page-struk').classList.remove('active'); navigasiTab('home'); }
-    
-    // Riwayat tersimpan di perangkat (localStorage) agar tidak hilang saat aplikasi ditutup/dimuat ulang
-    let LP_RIWAYAT = [];
-    try { LP_RIWAYAT = JSON.parse(localStorage.getItem('lytoospay_riwayat') || '[]'); if (!Array.isArray(LP_RIWAYAT)) LP_RIWAYAT = []; } catch (e) { LP_RIWAYAT = []; }
-
-    function simpanRiwayatPenjualan(waktu, id, produk, tujuan, harga, status, sn) {
-        LP_RIWAYAT.unshift({ waktu: waktu, id: id, produk: produk, tujuan: tujuan, harga: Number(harga), status: (status || "BERHASIL"), sn: sn || "-" });
-        if (LP_RIWAYAT.length > 100) LP_RIWAYAT = LP_RIWAYAT.slice(0, 100);
-        try { localStorage.setItem('lytoospay_riwayat', JSON.stringify(LP_RIWAYAT)); } catch (e) {}
-        renderRiwayat();
+    function kartuTx(item) {
+        const st = item.status || 'Pending';
+        return `<div class="sub-item-card" onclick="bukaStrukDariTx('${item.refId}')"><div class="sub-item-left"><div class="sub-item-icon" style="background:${warnaStatus(st)}"><i class="fa-solid ${ikonStatus(st)}" style="color:white; font-size:16px;"></i></div><div class="sub-item-info"><h4 style="margin:0;">${esc(item.namaProduk)}</h4><p style="margin:0;">Ke: ${esc(item.tujuan)} · ${formatWaktu(tglDariDoc(item))}</p></div></div><div style="text-align:right;"><div style="font-weight:700; font-size:13px; color:${warnaStatus(st)}">${formatRupiah(item.hargaJual)}</div><span class="chip-status ${chipStatus(st)}">${statusLabel(st)}</span>${item.demo ? ' <span class="chip-status chip-demo">DEMO</span>' : ''}</div></div>`;
     }
-
-    function kartuRiwayat(item, idx) {
-        const sukses = item.status === "BERHASIL";
-        const pending = item.status === "PENDING";
-        const warna = sukses ? "var(--success)" : (pending ? "#dd6b20" : "var(--danger)");
-        const ikon = sukses ? "fa-check" : (pending ? "fa-hourglass-half" : "fa-xmark");
-        return `<div class="sub-item-card" onclick="bukaStrukDariRiwayat(${idx})"><div class="sub-item-left"><div class="sub-item-icon" style="background:${warna}"><i class="fa-solid ${ikon}" style="color:white; font-size:16px;"></i></div><div class="sub-item-info"><h4 style="margin:0;">${item.produk}</h4><p style="margin:0;">Ke: ${item.tujuan} · ${item.status}</p></div></div><div style="font-weight:700; font-size:13px; color:${warna}">Rp ${Number(item.harga).toLocaleString('id-ID')}</div></div>`;
-    }
-
     function renderRiwayat() {
         let rc = document.getElementById('riwayat-container-list');
         if (!rc) return;
-        if (!LP_RIWAYAT.length) { rc.innerHTML = `<div style="padding: 20px; text-align: center; color: var(--text-muted); font-size: 13px;">Belum ada riwayat transaksi.</div>`; return; }
-        rc.innerHTML = LP_RIWAYAT.map((item, idx) => kartuRiwayat(item, idx)).join("");
+        if (!LP.transaksi.length) { rc.innerHTML = `<div class="keadaan-kosong"><i class="fa-solid fa-clock-rotate-left"></i>Belum ada riwayat transaksi.<br>Transaksi pertamamu akan muncul di sini.</div>`; return; }
+        rc.innerHTML = LP.transaksi.map(kartuTx).join("");
     }
-
     function renderTransaksi() {
         let tc = document.getElementById('transaksi-container-list');
         if (!tc) return;
-        const antre = LP_RIWAYAT.map((item, idx) => ({ item: item, idx: idx })).filter(x => x.item.status === "PENDING");
-        if (!antre.length) { tc.innerHTML = `<div style="padding: 20px; text-align: center; color: var(--text-muted); font-size: 13px;">Belum ada transaksi diproses.</div>`; return; }
-        tc.innerHTML = antre.map(x => kartuRiwayat(x.item, x.idx)).join("");
+        const antre = LP.transaksi.filter(t => t.status === 'Pending');
+        if (!antre.length) { tc.innerHTML = `<div class="keadaan-kosong"><i class="fa-solid fa-circle-check"></i>Tidak ada transaksi yang sedang diproses.<br>Semua transaksimu sudah berstatus akhir.</div>`; return; }
+        tc.innerHTML = antre.map(item => kartuTx(item) + `<button class="btn-kecil btn-cek" style="margin:-4px 0 6px;" onclick="cekStatusTx('${item.refId}')"><i class="fa-solid fa-rotate"></i> Cek Status: ${esc(item.namaProduk)}</button>`).join("");
     }
 
-    function bukaStrukDariRiwayat(idx) {
-        const item = LP_RIWAYAT[idx];
-        if (!item) return;
-        bukaStrukKertas(item.waktu, item.id, item.produk, item.tujuan, item.harga, item.sn, item.status);
+    // ==========================================
+    // DEPOSIT / TOP UP
+    // ==========================================
+    let _depMetode = "";
+    function bukaDeposit() { tampilkanHalaman('page-deposit'); renderMetodeDeposit(); renderDepositSaya(); }
+    function pilihNominalDeposit(n, el) {
+        document.getElementById('dep-nominal').value = n;
+        document.querySelectorAll('#dep-chip-nominal button').forEach(b => b.classList.remove('aktif'));
+        if (el) el.classList.add('aktif');
     }
-
-    renderRiwayat();
-
-    // LOGIKA PERBAIKAN TOMBOL KEMBALI
-    function kembaliKeDua() { document.getElementById('page-sub-kategori').classList.remove('active'); navigasiTab('home'); }
-    
-    function kembaliKeSub() {
-        document.getElementById('page-form-nominal').classList.remove('active');
-        if (DATA_ROUTING[currentSelectedCategory]) {
-            document.getElementById('page-sub-kategori').classList.add('active');
+    function pilihMetodeDeposit(el, label) {
+        _depMetode = label;
+        document.querySelectorAll('#dep-metode-list .metode-box').forEach(b => b.style.borderColor = 'var(--border-color)');
+        el.style.borderColor = 'var(--primary)';
+    }
+    function renderMetodeDeposit() {
+        const box = document.getElementById('dep-metode-list');
+        if (!box) return;
+        const bayar = LP.appConfig.pembayaran || {};
+        let html = "";
+        const baris = String(bayar.rekeningTeks || "").split("\n").map(s => s.trim()).filter(Boolean);
+        baris.forEach((b, i) => {
+            html += `<div class="metode-box" onclick="pilihMetodeDeposit(this, '${esc(b).replace(/'/g, "")}')"><b>Transfer:</b> ${esc(b)} <span class="salin" onclick="event.stopPropagation(); salinTeks('${esc(b).replace(/'/g, "")}')">[salin]</span></div>`;
+        });
+        if (bayar.qrisUrl) {
+            html += `<div class="metode-box" onclick="pilihMetodeDeposit(this, 'QRIS')"><b>QRIS:</b> ${esc(bayar.qrisNama || 'LytoosPay')}<br><img src="${esc(bayar.qrisUrl)}" alt="QRIS" style="max-width:210px; border-radius:10px; margin-top:8px;" onerror="this.style.display='none'"></div>`;
+        }
+        if (!html) {
+            html = `<div class="metode-box">Admin belum mengatur metode pembayaran. Hubungi admin untuk top up manual.</div>`;
+            _depMetode = "Manual via admin";
+        } else if (!_depMetode) {
+            setTimeout(() => { const pertama = box.querySelector('.metode-box'); if (pertama) pertama.click(); }, 0);
+        }
+        box.innerHTML = html;
+    }
+    async function kirimDeposit() {
+        const nominal = Number(document.getElementById('dep-nominal').value) || 0;
+        if (nominal < 10000) { lpToast("Nominal top up minimal Rp 10.000.", "error"); return; }
+        if (nominal > 10000000) { lpToast("Nominal top up maksimal Rp 10.000.000 per permintaan.", "error"); return; }
+        if (!_depMetode) { lpToast("Pilih metode pembayaran dulu.", "error"); return; }
+        const catatan = document.getElementById('dep-catatan').value.trim();
+        const yakin = await lpConfirm({ title: "Buat Permintaan Top Up", rows: [["Nominal", formatRupiah(nominal)], ["Metode", _depMetode]], message: "Setelah permintaan dibuat, transfer sesuai nominal lalu tandai 'Saya Sudah Bayar' pada daftar di bawah.", confirmText: "Buat Permintaan" });
+        if (!yakin) return;
+        try {
+            await db.collection('deposits').add({
+                uid: LP.user.uid,
+                nama: (LP.profil && (LP.profil.nama || LP.profil.username)) || LP.user.displayName || "Pengguna",
+                nominal: nominal, metode: _depMetode, catatan: catatan,
+                sudahBayar: false, status: 'pending',
+                dibuatPada: firebase.firestore.FieldValue.serverTimestamp()
+            });
+            document.getElementById('dep-catatan').value = "";
+            lpToast("Permintaan dibuat. Silakan transfer, lalu tandai sudah bayar.", "success");
+        } catch (e) {
+            lpToast("Gagal membuat permintaan. Coba lagi.", "error");
+        }
+    }
+    function renderDepositSaya() {
+        const box = document.getElementById('dep-riwayat-list');
+        if (!box) return;
+        if (!LP.depositSaya.length) { box.innerHTML = `<div class="keadaan-kosong"><i class="fa-solid fa-wallet"></i>Belum ada permintaan top up.</div>`; return; }
+        box.innerHTML = LP.depositSaya.map(d => {
+            const st = d.status === 'approved' ? ['Disetujui', 'chip-sukses'] : (d.status === 'rejected' ? ['Ditolak', 'chip-gagal'] : ['Menunggu', 'chip-pending']);
+            return `<div class="sub-item-card statis"><div class="sub-item-left"><div class="sub-item-icon" style="background:var(--primary-light); color:var(--primary)"><i class="fa-solid fa-money-bill-wave"></i></div><div class="sub-item-info"><h4 style="margin:0;">${formatRupiah(d.nominal)}</h4><p style="margin:0;">${esc(d.metode)} · ${formatWaktu(tglDariDoc(d))}${d.sudahBayar ? ' · sudah ditandai bayar' : ''}</p></div></div><div style="text-align:right;"><span class="chip-status ${st[1]}">${st[0]}</span>${d.status === 'pending' && !d.sudahBayar ? `<br><button class="btn-kecil btn-setuju" style="margin-top:7px;" onclick="tandaiSudahBayar('${d.id}')">Saya Sudah Bayar</button>` : ''}</div></div>`;
+        }).join("");
+    }
+    async function tandaiSudahBayar(id) {
+        const ok = await lpConfirm({ title: "Sudah Transfer?", message: "Tandai hanya bila kamu benar-benar sudah transfer. Admin akan memeriksa mutasi sebelum menyetujui.", confirmText: "Ya, Sudah Transfer" });
+        if (!ok) return;
+        try {
+            await db.collection('deposits').doc(id).update({ sudahBayar: true });
+            lpToast("Ditandai. Admin akan memverifikasi pembayaranmu.", "success");
+        } catch (e) { lpToast("Gagal menandai. Coba lagi.", "error"); }
+    }
+    function lpQris() {
+        const bayar = LP.appConfig.pembayaran || {};
+        if (bayar.qrisUrl) {
+            lpOpenSheet(`<div class="lp-handle"></div><h3 class="lp-title" style="text-align:center;">QRIS ${esc(bayar.qrisNama || 'LytoosPay')}</h3><p class="lp-msg" style="text-align:center;">Pindai untuk top up. Buat dulu permintaan top up agar nominal mudah dicocokkan admin.</p><img src="${esc(bayar.qrisUrl)}" alt="QRIS" style="width:100%; max-width:280px; display:block; margin:0 auto 8px; border-radius:12px;"><button class="lp-btn-primary" onclick="lpCloseSheet(true); bukaDeposit();">Buat Permintaan Top Up</button><button class="lp-btn-ghost" onclick="lpCloseSheet(false)">Tutup</button>`);
+            _lpResolve = () => {};
         } else {
-            navigasiTab('home');
+            lpInfo({ fa: 'fa-qrcode', title: 'QRIS Belum Tersedia', message: 'Admin belum memasang QRIS. Gunakan Top Up lewat transfer bank di halaman deposit.', buttonText: 'Tutup' });
         }
+    }
+    /* Nama lama dipertahankan untuk kompatibilitas tombol lama */
+    function lpTopUp() { bukaDeposit(); }
+
+    // ==========================================
+    // PANEL ADMIN
+    // ==========================================
+    function bukaAdmin() {
+        if (!LP.isAdmin) { lpToast("Halaman ini khusus admin.", "error"); return; }
+        tampilkanHalaman('page-admin');
+        renderAdminRingkasan();
+    }
+    function adminTab(nama) {
+        document.querySelectorAll('.a-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.a-section').forEach(s => s.classList.remove('active'));
+        document.getElementById('atab-' + nama).classList.add('active');
+        document.getElementById('asec-' + nama).classList.add('active');
+    }
+    function mulaiListenerAdmin() {
+        if (LP.adminSiap) return;
+        LP.adminSiap = true;
+        db.collection('deposits').orderBy('dibuatPada', 'desc').limit(100).onSnapshot((snap) => {
+            LP.adminDeposit = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+            renderAdminDeposit(); renderAdminRingkasan();
+        }, () => {});
+        db.collection('users').limit(200).onSnapshot((snap) => {
+            LP.adminPengguna = snap.docs.map(d => Object.assign({ uid: d.id }, d.data()));
+            renderAdminPengguna(); renderAdminRingkasan();
+        }, () => {});
+        db.collection('products').onSnapshot((snap) => {
+            LP.adminProduk = snap.docs.map(d => d.data());
+            renderAdminProduk();
+        }, () => {});
+        db.collection('transactions').orderBy('dibuatPada', 'desc').limit(100).onSnapshot((snap) => {
+            LP.adminTx = snap.docs.map(d => Object.assign({ refId: d.id }, d.data()));
+            renderAdminTx(); renderAdminRingkasan();
+        }, () => {});
+        muatPengaturanAdmin();
+    }
+    function renderAdminRingkasan() {
+        const pending = LP.adminDeposit.filter(d => d.status === 'pending').length;
+        const el = document.getElementById('stat-dep-pending'); if (!el) return;
+        el.innerText = pending;
+        document.getElementById('stat-pengguna').innerText = LP.adminPengguna.length;
+        const hariIni = new Date(); hariIni.setHours(0, 0, 0, 0);
+        document.getElementById('stat-tx-hari').innerText = LP.adminTx.filter(t => tglDariDoc(t) >= hariIni).length;
+        document.getElementById('admin-dep-badge').innerText = pending ? `(${pending})` : '';
+        document.getElementById('stat-mode-info').innerText = LP.appConfig.providerLive
+            ? "Provider LIVE: transaksi diteruskan ke Digiflazz sungguhan."
+            : "Provider MODE DEMO: transaksi masih simulasi. Isi kredensial Digiflazz di tab Pengaturan dan ubah mode ke Live untuk transaksi sungguhan.";
+    }
+    async function cekSaldoProvider() {
+        lpProcessing(true, "Mengecek saldo provider...");
+        try {
+            const r = await bridge({ action: 'saldoProvider' });
+            const d = r.data || {};
+            document.getElementById('stat-saldo-provider').innerText = d.live ? formatRupiah(d.saldoProvider) : 'DEMO';
+            lpToast(d.live ? ("Saldo Digiflazz: " + formatRupiah(d.saldoProvider)) : (d.pesan || "Mode demo."), "info");
+        } catch (e) { lpToast((e && e.message) || "Gagal mengecek saldo.", "error"); }
+        finally { lpProcessing(false); }
+    }
+    function renderAdminDeposit() {
+        const box = document.getElementById('admin-dep-list');
+        if (!box) return;
+        if (!LP.adminDeposit.length) { box.innerHTML = `<div class="keadaan-kosong"><i class="fa-solid fa-inbox"></i>Belum ada permintaan deposit.</div>`; return; }
+        box.innerHTML = LP.adminDeposit.map(d => {
+            const st = d.status === 'approved' ? ['Disetujui', 'chip-sukses'] : (d.status === 'rejected' ? ['Ditolak', 'chip-gagal'] : ['Menunggu', 'chip-pending']);
+            return `<div class="sub-item-card statis"><div class="sub-item-left"><div class="sub-item-icon" style="background:var(--primary-light); color:var(--primary)"><i class="fa-solid fa-money-bill-wave"></i></div><div class="sub-item-info"><h4 style="margin:0;">${formatRupiah(d.nominal)} — ${esc(d.nama || '')}</h4><p style="margin:0;">${esc(d.metode)} · ${formatWaktu(tglDariDoc(d))} · ${d.sudahBayar ? '<b>sudah ditandai bayar</b>' : 'belum ditandai bayar'}${d.catatan ? ' · ' + esc(d.catatan) : ''}</p></div></div><div style="text-align:right;"><span class="chip-status ${st[1]}">${st[0]}</span>${d.status === 'pending' ? `<br><button class="btn-kecil btn-setuju" style="margin-top:7px;" onclick="prosesDeposit('${d.id}', true)">Setujui</button> <button class="btn-kecil btn-tolak" style="margin-top:7px;" onclick="prosesDeposit('${d.id}', false)">Tolak</button>` : ''}</div></div>`;
+        }).join("");
+    }
+    async function prosesDeposit(id, setuju) {
+        const dep = LP.adminDeposit.find(d => d.id === id);
+        if (!dep) return;
+        const ok = await lpConfirm({ title: setuju ? "Setujui Deposit?" : "Tolak Deposit?", rows: [["Pengguna", dep.nama || dep.uid], ["Nominal", formatRupiah(dep.nominal)], ["Metode", dep.metode]], message: setuju ? "Saldo pengguna akan bertambah sebesar nominal ini lewat server. Tindakan tidak bisa dibatalkan dari aplikasi." : "Permintaan akan ditandai ditolak. Saldo pengguna tidak berubah.", confirmText: setuju ? "Ya, Setujui" : "Ya, Tolak" });
+        if (!ok) return;
+        lpProcessing(true, "Memproses deposit...");
+        try {
+            await bridge({ action: setuju ? 'approveDeposit' : 'rejectDeposit', depositId: id });
+            lpToast(setuju ? "Deposit disetujui — saldo pengguna bertambah." : "Deposit ditolak.", "success");
+        } catch (e) { lpToast((e && e.message) || "Gagal memproses deposit.", "error"); }
+        finally { lpProcessing(false); }
+    }
+    function renderAdminProduk() {
+        const box = document.getElementById('admin-prod-list');
+        if (!box) return;
+        const kata = (document.getElementById('adm-cari-produk').value || "").toLowerCase();
+        const list = LP.adminProduk.filter(p => !kata || (String(p.nama_produk) + " " + p.sku + " " + p.provider).toLowerCase().indexOf(kata) !== -1);
+        if (!list.length) { box.innerHTML = `<div class="keadaan-kosong"><i class="fa-solid fa-box-open"></i>Tidak ada produk yang cocok.</div>`; return; }
+        box.innerHTML = list.slice(0, 200).map(p => {
+            const jual = hitungHargaJual(p.harga, LP.appConfig.markup, p.kategori);
+            return `<div class="sub-item-card" onclick="formProduk('${esc(p.sku)}')"><div class="sub-item-left"><div class="sub-item-info"><h4 style="margin:0;">${esc(p.nama_produk)}</h4><p style="margin:0;">${esc(p.sku)} · ${esc(p.provider)} · ${esc(LP_NAMA_KATEGORI[p.kategori] || p.kategori)}</p></div></div><div style="text-align:right;"><div style="font-weight:700; font-size:12.5px;">Modal ${formatRupiah(p.harga)}</div><div style="font-size:11.5px; color:var(--success); font-weight:700;">Jual ${formatRupiah(jual)}</div>${p.aktif === false ? '<span class="chip-status chip-gagal">Nonaktif</span>' : '<span class="chip-status chip-sukses">Aktif</span>'}</div></div>`;
+        }).join("");
+    }
+    function formProduk(sku) {
+        const p = sku ? LP.adminProduk.find(x => x.sku === sku) : null;
+        const opsiKat = LP_KATEGORI.map(k => `<option value="${k}" ${p && p.kategori === k ? 'selected' : ''}>${LP_NAMA_KATEGORI[k]}</option>`).join("");
+        lpOpenSheet(`
+            <div class="lp-handle"></div>
+            <h3 class="lp-title">${p ? 'Ubah Produk' : 'Tambah Produk'}</h3>
+            <div class="form-group"><label>SKU (kode Digiflazz)</label><input type="text" id="fp-sku" value="${p ? esc(p.sku) : ''}" ${p ? 'readonly' : ''} placeholder="Contoh: TSEL25"></div>
+            <div class="form-group"><label>Nama Produk</label><input type="text" id="fp-nama" value="${p ? esc(p.nama_produk) : ''}" placeholder="Contoh: Pulsa Telkomsel 25.000"></div>
+            <div class="form-group"><label>Provider (id routing aplikasi)</label><input type="text" id="fp-provider" value="${p ? esc(p.provider) : ''}" placeholder="Contoh: telkomsel / dana / pln"></div>
+            <div class="form-group"><label>Kategori</label><select id="fp-kategori">${opsiKat}</select></div>
+            <div class="form-group"><label>Harga Modal (Rp)</label><input type="number" id="fp-harga" value="${p ? Number(p.harga) || 0 : ''}" placeholder="Contoh: 24500"></div>
+            <div class="form-group"><label>Status</label><select id="fp-aktif"><option value="1" ${!p || p.aktif !== false ? 'selected' : ''}>Aktif</option><option value="0" ${p && p.aktif === false ? 'selected' : ''}>Nonaktif</option></select></div>
+            <button class="lp-btn-primary" onclick="simpanProduk('${p ? esc(p.sku) : ''}')">Simpan Produk</button>
+            ${p ? `<button class="lp-btn-primary" style="background:var(--danger);" onclick="hapusProduk('${esc(p.sku)}')">Hapus Produk</button>` : ''}
+            <button class="lp-btn-ghost" onclick="lpCloseSheet(false)">Batal</button>
+        `);
+        _lpResolve = () => {};
+    }
+    async function simpanProduk(skuLama) {
+        const sku = (skuLama || document.getElementById('fp-sku').value.trim()).toUpperCase();
+        const nama = document.getElementById('fp-nama').value.trim();
+        const provider = document.getElementById('fp-provider').value.trim();
+        const kategori = document.getElementById('fp-kategori').value;
+        const harga = Number(document.getElementById('fp-harga').value) || 0;
+        const aktif = document.getElementById('fp-aktif').value === '1';
+        if (!sku || !nama || !provider || harga <= 0) { lpToast("SKU, nama, provider, dan harga modal wajib diisi dengan benar.", "error"); return; }
+        try {
+            await db.collection('products').doc(sku).set({ sku: sku, nama_produk: nama, provider: provider, kategori: kategori, harga: harga, aktif: aktif }, { merge: true });
+            lpCloseSheet(true);
+            lpToast("Produk tersimpan.", "success");
+        } catch (e) { lpToast("Gagal menyimpan produk.", "error"); }
+    }
+    async function hapusProduk(sku) {
+        const ok = await lpConfirm({ title: "Hapus Produk?", message: "Produk " + sku + " akan dihapus dari katalog dan tidak bisa dibeli lagi.", confirmText: "Ya, Hapus" });
+        if (!ok) return;
+        try {
+            await db.collection('products').doc(sku).delete();
+            lpToast("Produk dihapus.", "success");
+        } catch (e) { lpToast("Gagal menghapus produk.", "error"); }
+    }
+    function renderAdminMarkup() {
+        const box = document.getElementById('admin-markup-list');
+        if (!box) return;
+        const kunci = ['default'].concat(LP_KATEGORI);
+        box.innerHTML = kunci.map(k => {
+            const cfg = (LP.appConfig.markup && LP.appConfig.markup[k]) || { tipe: 'persen', nilai: 0 };
+            const label = k === 'default' ? 'Bawaan (semua kategori)' : (LP_NAMA_KATEGORI[k] || k);
+            return `<div class="form-group"><label>${label}</label><div style="display:flex; gap:8px;"><select id="mk-tipe-${k}" style="flex:1;"><option value="persen" ${cfg.tipe !== 'nominal' ? 'selected' : ''}>Persen (%)</option><option value="nominal" ${cfg.tipe === 'nominal' ? 'selected' : ''}>Nominal (Rp)</option></select><input type="number" id="mk-nilai-${k}" value="${Number(cfg.nilai) || 0}" style="flex:1;" placeholder="Nilai"></div></div>`;
+        }).join("");
+    }
+    async function simpanMarkup() {
+        const markup = {};
+        ['default'].concat(LP_KATEGORI).forEach(k => {
+            const tipe = document.getElementById('mk-tipe-' + k).value;
+            const nilai = Number(document.getElementById('mk-nilai-' + k).value) || 0;
+            markup[k] = { tipe: tipe, nilai: nilai };
+        });
+        try {
+            await db.collection('config').doc('app').set({ markup: markup }, { merge: true });
+            lpToast("Markup tersimpan. Harga jual diperbarui.", "success");
+        } catch (e) { lpToast("Gagal menyimpan markup.", "error"); }
+    }
+    function renderAdminPengguna() {
+        const box = document.getElementById('admin-user-list');
+        if (!box) return;
+        if (!LP.adminPengguna.length) { box.innerHTML = `<div class="keadaan-kosong"><i class="fa-solid fa-users"></i>Belum ada pengguna terdaftar.</div>`; return; }
+        box.innerHTML = LP.adminPengguna.map(u => `<div class="sub-item-card" onclick="lpInfo({fa:'fa-user', title:'${esc(u.nama || u.username || 'Pengguna')}', message:'Email: ${esc(u.email || '-')}<br>HP: ${esc(u.hp || '-')}<br>Saldo: <b>${formatRupiah(u.saldo)}</b><br>UID: ${esc(u.uid)}', buttonText:'Tutup'})"><div class="sub-item-left"><div class="sub-item-icon" style="background:var(--primary-light); color:var(--primary)"><i class="fa-solid fa-user"></i></div><div class="sub-item-info"><h4 style="margin:0;">${esc(u.nama || u.username || 'Pengguna')}</h4><p style="margin:0;">${esc(u.email || u.hp || u.uid)}</p></div></div><div style="font-weight:700; font-size:13px; color:var(--primary)">${formatRupiah(u.saldo)}</div></div>`).join("");
+    }
+    function renderAdminTx() {
+        const box = document.getElementById('admin-tx-list');
+        if (!box) return;
+        if (!LP.adminTx.length) { box.innerHTML = `<div class="keadaan-kosong"><i class="fa-solid fa-receipt"></i>Belum ada transaksi.</div>`; return; }
+        box.innerHTML = LP.adminTx.map(item => {
+            const st = item.status || 'Pending';
+            return `<div class="sub-item-card" onclick="bukaStrukDariTx('${item.refId}')"><div class="sub-item-left"><div class="sub-item-icon" style="background:${warnaStatus(st)}"><i class="fa-solid ${ikonStatus(st)}" style="color:white; font-size:16px;"></i></div><div class="sub-item-info"><h4 style="margin:0;">${esc(item.namaProduk)}</h4><p style="margin:0;">${esc(item.namaPengguna || '')} → ${esc(item.tujuan)} · ${formatWaktu(tglDariDoc(item))}</p></div></div><div style="text-align:right;"><div style="font-weight:700; font-size:13px; color:${warnaStatus(st)}">${formatRupiah(item.hargaJual)}</div><span class="chip-status ${chipStatus(st)}">${statusLabel(st)}</span>${item.demo ? ' <span class="chip-status chip-demo">DEMO</span>' : ''}</div></div>`;
+        }).join("");
+    }
+    async function muatPengaturanAdmin() {
+        try {
+            const appSnap = await db.collection('config').doc('app').get();
+            if (appSnap.exists) {
+                const bayar = (appSnap.data() || {}).pembayaran || {};
+                document.getElementById('adm-bayar-teks').value = bayar.rekeningTeks || "";
+                document.getElementById('adm-qris-url').value = bayar.qrisUrl || "";
+                document.getElementById('adm-qris-nama').value = bayar.qrisNama || "";
+                document.getElementById('adm-wa').value = bayar.waAdmin || "";
+            }
+            const provSnap = await db.collection('config').doc('provider').get();
+            if (provSnap.exists) {
+                const p = provSnap.data();
+                document.getElementById('adm-prov-mode').value = p.mode === 'live' ? 'live' : 'demo';
+                document.getElementById('adm-prov-user').value = p.username || "";
+                document.getElementById('adm-prov-key').value = p.apiKey || "";
+                document.getElementById('adm-prov-secret').value = p.webhookSecret || "";
+            }
+            const admSnap = await db.collection('config').doc('admin').get();
+            if (admSnap.exists) document.getElementById('adm-uids').value = (admSnap.data().uids || []).join("\n");
+            renderAdminMarkup();
+        } catch (e) { /* pengaturan gagal dimuat; form tetap bisa diisi manual */ }
+    }
+    async function simpanPengaturanBayar() {
+        const pembayaran = {
+            rekeningTeks: document.getElementById('adm-bayar-teks').value.trim(),
+            qrisUrl: document.getElementById('adm-qris-url').value.trim(),
+            qrisNama: document.getElementById('adm-qris-nama').value.trim(),
+            waAdmin: document.getElementById('adm-wa').value.replace(/[^\d]/g, '')
+        };
+        try {
+            await db.collection('config').doc('app').set({ pembayaran: pembayaran }, { merge: true });
+            lpToast("Pengaturan pembayaran tersimpan.", "success");
+        } catch (e) { lpToast("Gagal menyimpan pengaturan.", "error"); }
+    }
+    async function simpanProvider() {
+        const mode = document.getElementById('adm-prov-mode').value;
+        const username = document.getElementById('adm-prov-user').value.trim();
+        const apiKey = document.getElementById('adm-prov-key').value.trim();
+        const webhookSecret = document.getElementById('adm-prov-secret').value.trim();
+        if (mode === 'live' && (!username || !apiKey)) { lpToast("Mode Live butuh username dan API key Digiflazz.", "error"); return; }
+        try {
+            await db.collection('config').doc('provider').set({ username: username, apiKey: apiKey, mode: mode, webhookSecret: webhookSecret }, { merge: true });
+            await db.collection('config').doc('app').set({ providerLive: mode === 'live' && !!username && !!apiKey }, { merge: true });
+            lpToast(mode === 'live' ? "Provider LIVE tersimpan." : "Provider disimpan dalam MODE DEMO.", "success");
+        } catch (e) { lpToast("Gagal menyimpan provider.", "error"); }
+    }
+    async function simpanAdminUids() {
+        const uids = document.getElementById('adm-uids').value.split("\n").map(s => s.trim()).filter(Boolean);
+        if (uids.indexOf(LP.user.uid) === -1) {
+            const ok = await lpConfirm({ title: "UID Kamu Tidak Ada di Daftar", message: "Daftar ini tidak memuat UID kamu sendiri — kamu bisa kehilangan akses admin. Tetap simpan?", confirmText: "Tetap Simpan" });
+            if (!ok) return;
+        }
+        try {
+            await db.collection('config').doc('admin').set({ uids: uids });
+            lpToast("Daftar admin tersimpan.", "success");
+        } catch (e) { lpToast("Gagal menyimpan daftar admin.", "error"); }
     }
 
     // ==========================================
-    // SPLASH SCREEN ANTI MACET (Berjalan Paksa)
+    // BANNER SLIDER & SPLASH
     // ==========================================
-    setTimeout(function() {
+    let slideIndex = 0;
+    setInterval(() => { const slider = document.getElementById('slider'); if (slider && slider.children.length > 1) { slideIndex = (slideIndex + 1) % slider.children.length; slider.style.transform = `translateX(-${slideIndex * 100}%)`; } }, 4000);
+    document.getElementById('tahun-footer').innerText = new Date().getFullYear();
+    setTimeout(function () {
         let splash = document.getElementById('splash-screen');
-        if (splash) { 
-            splash.classList.add('hide-splash'); 
-            setTimeout(() => { splash.style.display = 'none'; }, 600); 
+        if (splash) {
+            splash.classList.add('hide-splash');
+            setTimeout(() => { splash.style.display = 'none'; }, 600);
         }
-    }, 2000); 
-
+    }, 2000);
 </script>
 </body>
 </html>
