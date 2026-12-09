@@ -60,7 +60,10 @@ Saldo **tidak bisa ditulis dari klien** — diatur di `firestore.rules`:
   Perubahan status hanya oleh Cloud Function saat admin approve/reject.
 - `transactions/{id}`: klien tidak bisa menulis sama sekali; hanya Cloud
   Function (Admin SDK).
-- `config/provider` (kredensial Digiflazz): hanya admin.
+- `config/provider` (kredensial Digiflazz): klien tidak punya akses sama
+  sekali — hanya Cloud Function (Admin SDK) yang membaca & menulisnya.
+  Panel Admin memakai aksi server `statusProvider`/`simpanProvider`,
+  jadi nilai API key & webhook secret tidak pernah sampai ke browser.
   `config/admin`: daftar UID admin.
 - Satu-satunya pengubah saldo adalah Cloud Function `digiflazzBridge`:
   potong saat order, refund saat provider menyatakan gagal, tambah saat
@@ -79,7 +82,8 @@ dimigrasikan ke format server saat transaksi pertama.)
   pembeli menggantinya dengan proyek Firebase sendiri).
 - `functions/` — Cloud Functions v2 (Node.js 20) `digiflazzBridge`
   (callable: order, cekTagihan, bayarTagihan, cekStatus, cekPin, aturPin,
-  approveDeposit, rejectDeposit, saldoProvider) dan `digiflazzWebhook`
+  approveDeposit, rejectDeposit, saldoProvider, statusProvider,
+  simpanProvider) dan `digiflazzWebhook`
   (callback Digiflazz, verifikasi HMAC-SHA1).
   Lihat `functions/README.md` untuk langkah deploy. Menggantikan jembatan
   Google Apps Script lama (sudah tidak dipakai).

@@ -16,6 +16,14 @@
  *   - approveDeposit { depositId }   (admin)               -> setujui deposit, saldo masuk
  *   - rejectDeposit  { depositId }   (admin)               -> tolak deposit
  *   - saldoProvider  {}              (admin)               -> cek saldo deposit di Digiflazz
+ *   - statusProvider {}              (admin)               -> status kredensial (tanpa nilai rahasia)
+ *   - simpanProvider { username, mode, apiKeyBaru?, secretBaru? } (admin)
+ *                                                          -> tulis config/provider dari server
+ *
+ * CATATAN PASCABAYAR: ref_id pay-pasca WAJIB sama dengan ref_id inq-pasca
+ * (spesifikasi Digiflazz) — refId transaksi pascabayar = inqId itu sendiri.
+ * config/provider TIDAK bisa diakses klien (rules menolak total); Panel
+ * Admin hanya lewat dua aksi admin di atas.
  * Plus HTTP webhook `digiflazzWebhook` untuk callback status dari Digiflazz.
  *
  * Konfigurasi dibaca dari Firestore:
@@ -77,12 +85,14 @@ function postJson(url, body, timeoutMs) {
         let buf = "";
         res.on("data", (c) => (buf += c));
         res.on("end", () => {
-          if (res.statusCode >= 400) {
-            reject(new Error("Provider menjawab HTTP " + res.statusCode + ": " + buf.slice(0, 200)));
-            return;
-          }
-          try { resolve(JSON.parse(buf)); }
-          catch (e) { reject(new Error("Jawaban provider tidak terbaca: " + buf.slice(0, 200))); }
+          // Penolakan definitif Digiflazz sering tiba sebagai HTTP 4xx +
+          // body JSON { data: { rc, status } }: body diteruskan ke pemanggil
+          // agar status dinormalisasi (Gagal -> refund), bukan digantung
+          // sebagai error jaringan. Logika tafsirnya murni & teruji:
+          // M.tafsirJawabanHttp (lihat lib-murni.js, temuan audit M-01).
+          const tafsir = M.tafsirJawabanHttp(res.statusCode, buf);
+          if (tafsir.ok) resolve(tafsir.data);
+          else reject(new Error(tafsir.pesan));
         });
       }
     );
@@ -156,6 +166,7 @@ function ringkasTx(refId, tx) {
     r.totalTagihan = tx.totalTagihan || 0;
     r.biayaAdmin = tx.biayaAdmin || 0;
     r.namaPelanggan = tx.namaPelanggan || "";
+    r.periode = tx.periode || "";
   }
   return r;
 }
@@ -174,38 +185,55 @@ async function pinSudahAda(uid) {
   return !!(user && user.pinHash);
 }
 
+/* Lempar error bila akun sedang terkunci PIN (dipakai semua jalur PIN). */
+function pastikanTidakTerkunciPin(rahasia) {
+  const kunciMs = rahasia && rahasia.terkunciSampai && typeof rahasia.terkunciSampai.toMillis === "function"
+    ? rahasia.terkunciSampai.toMillis() : 0;
+  if (kunciMs > Date.now()) {
+    gagal("failed-precondition", "PIN terkunci sementara karena terlalu banyak percobaan salah. Coba lagi pukul " +
+      new Date(kunciMs).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + ".");
+  }
+}
+
+/* Catat satu percobaan PIN salah secara atomik; kunci 15 menit pada
+ * percobaan ke-PIN_SALAH_MAKS. Berlaku untuk SEMUA jalur verifikasi,
+ * termasuk jalur migrasi PIN lama (temuan audit m-04: jalur lama dulu
+ * tidak mencatat kegagalan sama sekali sehingga bebas ditebak). */
+async function catatPinSalah(refRahasia) {
+  await db.runTransaction(async (t) => {
+    const snap = await t.get(refRahasia);
+    const cur = snap.exists ? (Number(snap.data().gagalPin) || 0) : 0;
+    const baru = cur + 1;
+    const upd = { gagalPin: baru >= PIN_SALAH_MAKS ? 0 : baru };
+    if (baru >= PIN_SALAH_MAKS) {
+      upd.terkunciSampai = admin.firestore.Timestamp.fromMillis(Date.now() + PIN_KUNCI_MS);
+    }
+    t.set(refRahasia, upd, { merge: true });
+  });
+}
+
 async function verifikasiPinAtauGagal(uid, pin) {
   const refRahasia = db.doc("userSecrets/" + uid);
   const rahasia = await bacaDok("userSecrets/" + uid);
+  // Kunci berlaku lintas jalur — diperiksa sebelum verifikasi apa pun.
+  pastikanTidakTerkunciPin(rahasia);
   if (rahasia && rahasia.pinHash) {
-    const kunciMs = rahasia.terkunciSampai && typeof rahasia.terkunciSampai.toMillis === "function"
-      ? rahasia.terkunciSampai.toMillis() : 0;
-    if (kunciMs > Date.now()) {
-      gagal("failed-precondition", "PIN terkunci sementara karena terlalu banyak percobaan salah. Coba lagi pukul " +
-        new Date(kunciMs).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + ".");
-    }
     if (M.verifikasiPinServer(pin, uid, rahasia.pinHash)) {
       if (rahasia.gagalPin) await refRahasia.update({ gagalPin: 0 }).catch(() => {});
       return;
     }
-    await db.runTransaction(async (t) => {
-      const snap = await t.get(refRahasia);
-      const cur = snap.exists ? (Number(snap.data().gagalPin) || 0) : 0;
-      const baru = cur + 1;
-      const upd = { gagalPin: baru >= PIN_SALAH_MAKS ? 0 : baru };
-      if (baru >= PIN_SALAH_MAKS) {
-        upd.terkunciSampai = admin.firestore.Timestamp.fromMillis(Date.now() + PIN_KUNCI_MS);
-      }
-      t.set(refRahasia, upd, { merge: true });
-    });
+    await catatPinSalah(refRahasia);
     gagal("permission-denied", "PIN transaksi salah.");
   }
-  // Migrasi format lama (SHA-256 di dokumen users).
+  // Migrasi format lama (SHA-256 di dokumen users) — ikut lockout yang sama.
   const userRef = db.doc("users/" + uid);
   const userSnap = await userRef.get();
   const legacy = userSnap.exists ? userSnap.data().pinHash : null;
-  if (!legacy) gagal("failed-precondition", "PIN_BELUM_DIBUAT");
-  if (legacy !== M.hashPinLegacy(pin, uid)) gagal("permission-denied", "PIN transaksi salah.");
+  if (!legacy) gagal("failed-precondition", "PIN transaksi belum dibuat. Buat PIN dulu ya sebelum bertransaksi.");
+  if (legacy !== M.hashPinLegacy(pin, uid)) {
+    await catatPinSalah(refRahasia);
+    gagal("permission-denied", "PIN transaksi salah.");
+  }
   await refRahasia.set(
     { pinHash: M.buatHashPinServer(pin, uid), gagalPin: 0, dibuatPada: TS() },
     { merge: true }
@@ -222,7 +250,7 @@ async function aksiAturPin(uid, data) {
   if (!/^\d{6}$/.test(pinBaru)) gagal("invalid-argument", "PIN baru harus 6 digit angka.");
   if (await pinSudahAda(uid)) {
     const pinLama = String(data.pinLama || "");
-    if (!/^\d{6}$/.test(pinLama)) gagal("invalid-argument", "PIN_LAMA_WAJIB");
+    if (!/^\d{6}$/.test(pinLama)) gagal("invalid-argument", "PIN lama wajib diisi (6 digit angka) untuk mengganti PIN.");
     await verifikasiPinAtauGagal(uid, pinLama);
   }
   await db.doc("userSecrets/" + uid).set(
@@ -356,7 +384,7 @@ async function aksiCekTagihan(uid, data) {
   const { live, provider } = await modeLive();
   const inqId = "INQ" + Date.now().toString(36).toUpperCase() + crypto.randomBytes(3).toString("hex").toUpperCase();
 
-  let namaPelanggan = "", totalTagihan = 0, periode = "";
+  let namaPelanggan = "", totalTagihan = 0, periode = "", hargaModalProvider = 0;
   if (!live) {
     // Simulasi demo deterministik dari digit nomor pelanggan (bukan acak liar).
     let jumlahDigit = 0;
@@ -376,15 +404,21 @@ async function aksiCekTagihan(uid, data) {
     namaPelanggan = n.namaPelanggan;
     totalTagihan = n.totalTagihan;
     periode = n.periode;
+    hargaModalProvider = n.hargaModal;
   }
 
-  const hitung = M.hitungTotalPascabayar(totalTagihan, produk.harga, appCfg.markup || {});
+  // Penjaga modal (temuan M-03): totalBayar tidak boleh di bawah modal yang
+  // benar-benar dipotong Digiflazz (d.price) — biaya admin dinaikkan untuk
+  // menutup selisihnya. Mode demo: modal = totalTagihan itu sendiri.
+  const dasar = M.hitungTotalPascabayar(totalTagihan, produk.harga, appCfg.markup || {});
+  const hitung = M.sesuaikanTotalPascabayar(dasar, live ? hargaModalProvider : totalTagihan);
   await db.doc("inquiries/" + inqId).set({
     uid: uid, sku: produk.sku,
     namaProduk: produk.nama_produk || produk.sku,
     kategori: "tagihan", provider: produk.provider || "",
     tujuan: tujuan, namaPelanggan: namaPelanggan, periode: periode,
     totalTagihan: hitung.totalTagihan, biayaAdmin: hitung.biayaAdmin, totalBayar: hitung.totalBayar,
+    hargaModalProvider: hitung.hargaModal, hargaTakLengkap: live ? hitung.hargaTakLengkap : false,
     demo: !live, dibayar: false, refId: "",
     dibuatPada: TS(),
   });
@@ -411,8 +445,11 @@ async function aksiBayarTagihan(uid, data) {
   const inq = inqSnap.data();
   if (inq.uid !== uid) gagal("permission-denied", "Hasil cek tagihan ini bukan milikmu.");
 
-  // Idempoten per inquiry: refId transaksi deterministik dari inqId.
-  const refId = M.refIdDariClientRequestId(uid, "inq-" + inqId);
+  // FATAL (audit konfirmasi): API pascabayar Digiflazz MEWAJIBKAN ref_id
+  // pay-pasca SAMA PERSIS dengan ref_id inq-pasca. Maka refId transaksi =
+  // inqId itu sendiri (sekaligus ID dokumen transactions) — idempotensi
+  // tetap terjaga lewat t.create + flag inq.dibayar.
+  const refId = inqId;
   if (inq.dibayar && inq.refId) {
     const txAda = await db.doc("transactions/" + inq.refId).get();
     if (txAda.exists) return { ok: true, transaksi: ringkasTx(inq.refId, txAda.data()), duplikat: true };
@@ -424,6 +461,20 @@ async function aksiBayarTagihan(uid, data) {
   const totalBayar = Number(inq.totalBayar) || 0;
   if (!(totalBayar > 0)) gagal("failed-precondition", "Total tagihan tidak valid. Cek ulang tagihannya.");
 
+  // Mode TIDAK boleh berubah di antara cek & bayar (temuan M-03): inquiry
+  // demo tidak bisa dibayar ke provider live, dan sebaliknya.
+  const { live, provider } = await modeLive();
+  if (!!inq.demo === live) {
+    gagal("failed-precondition", inq.demo
+      ? "Tagihan ini dicek dalam MODE DEMO, tetapi provider sekarang LIVE. Cek ulang tagihannya agar pembayaran tercatat dengan benar."
+      : "Tagihan ini dicek saat provider LIVE, tetapi sekarang MODE DEMO. Cek ulang tagihannya.");
+  }
+  // Harga modal provider tidak terbaca saat inquiry live -> jangan potong
+  // saldo buta (risiko totalBayar di bawah modal). Minta cek ulang.
+  if (live && inq.hargaTakLengkap) {
+    gagal("failed-precondition", "Data harga provider untuk tagihan ini tidak lengkap saat dicek, jadi pembayaran ditahan demi keamanan. Cek ulang tagihannya.");
+  }
+
   const userRef = db.doc("users/" + uid);
   const userSnap = await userRef.get();
   if (!userSnap.exists) gagal("failed-precondition", "Profil pengguna belum terdaftar. Keluar lalu masuk lagi.");
@@ -431,7 +482,6 @@ async function aksiBayarTagihan(uid, data) {
 
   await verifikasiPinAtauGagal(uid, pin);
 
-  const { live, provider } = await modeLive();
   const txRef = db.doc("transactions/" + refId);
   try {
     await db.runTransaction(async (t) => {
@@ -454,7 +504,8 @@ async function aksiBayarTagihan(uid, data) {
         hargaModal: Number(inq.totalTagihan) || 0, hargaJual: totalBayar,
         pascabayar: true, inqId: inqId,
         totalTagihan: Number(inq.totalTagihan) || 0, biayaAdmin: Number(inq.biayaAdmin) || 0,
-        namaPelanggan: inq.namaPelanggan || "",
+        namaPelanggan: inq.namaPelanggan || "", periode: inq.periode || "",
+        hargaModalProvider: Number(inq.hargaModalProvider) || 0,
         status: "Pending", sn: "", pesan: live ? "Menghubungi provider..." : "MODE DEMO — pembayaran tagihan simulasi.",
         demo: !live, refund: false,
         dibuatPada: TS(), diperbaruiPada: TS(),
@@ -506,9 +557,11 @@ async function aksiCekStatus(uid, data) {
   if (!live) return { ok: true, transaksi: ringkasTx(refId, tx) };
   // Digiflazz bersifat idempoten per ref_id: mengirim ulang ref_id yang sama
   // mengembalikan status transaksi yang sudah ada, bukan membuat transaksi baru.
+  // Pascabayar punya command khusus cek status: "status-pasca" (bukan
+  // "pay-pasca" — itu command pembayaran; temuan audit M-03).
   let d;
   try {
-    d = await panggilTransaksiDigiflazz(provider, tx.sku, tx.tujuan, refId, tx.pascabayar ? "pay-pasca" : undefined);
+    d = await panggilTransaksiDigiflazz(provider, tx.sku, tx.tujuan, refId, tx.pascabayar ? "status-pasca" : undefined);
   } catch (e) {
     // Kegagalan jaringan/provider dilaporkan terstruktur; status lama dipertahankan.
     const kini = await ref.get();
@@ -553,6 +606,49 @@ async function aksiRejectDeposit(uid, data) {
   });
   return { ok: true };
 }
+/* ---------------- Aksi admin: kredensial provider (m-03) ----------------
+ * config/provider TIDAK lagi bisa dibaca klien sama sekali (rules:
+ * allow read, write: if false) — nilai apiKey/webhookSecret tidak pernah
+ * meninggalkan server. Panel Admin membaca STATUS saja lewat aksi ini dan
+ * menulis lewat aksi simpan; rahasia hanya diganti bila kolom diisi. */
+function ringkasStatusProvider(p) {
+  return {
+    ok: true,
+    username: (p && p.username) || "",
+    mode: p && p.mode === "live" ? "live" : "demo",
+    apiKeyTerdaftar: !!(p && p.apiKey),
+    webhookSecretTerdaftar: !!(p && p.webhookSecret),
+  };
+}
+async function aksiStatusProvider(uid) {
+  if (!(await adalahAdmin(uid))) gagal("permission-denied", "Hanya admin.");
+  return ringkasStatusProvider(await bacaDok("config/provider"));
+}
+async function aksiSimpanProvider(uid, data) {
+  if (!(await adalahAdmin(uid))) gagal("permission-denied", "Hanya admin.");
+  const mode = data.mode === "live" ? "live" : "demo";
+  const username = String(data.username || "").trim();
+  const apiKeyBaru = String(data.apiKeyBaru || "").trim();
+  const secretBaru = String(data.secretBaru || "").trim();
+  if (username.length > 64 || apiKeyBaru.length > 256 || secretBaru.length > 256) {
+    gagal("invalid-argument", "Isian kredensial provider terlalu panjang.");
+  }
+  const lama = (await bacaDok("config/provider")) || {};
+  const punyaKey = !!apiKeyBaru || !!lama.apiKey;
+  if (mode === "live" && (!username || !punyaKey)) {
+    gagal("invalid-argument", "Mode Live butuh username dan API key Digiflazz.");
+  }
+  // Write-only: field rahasia hanya ditimpa bila admin mengisi kolomnya.
+  const prov = Object.assign({}, lama, { username: username, mode: mode });
+  if (apiKeyBaru) prov.apiKey = apiKeyBaru;
+  if (secretBaru) prov.webhookSecret = secretBaru;
+  await db.doc("config/provider").set(prov, { merge: true });
+  const live = mode === "live" && !!username && punyaKey;
+  await db.doc("config/app").set({ providerLive: live }, { merge: true });
+  await db.doc("config/public").set({ providerLive: live }, { merge: true });
+  return ringkasStatusProvider(prov);
+}
+
 async function aksiSaldoProvider(uid) {
   if (!(await adalahAdmin(uid))) gagal("permission-denied", "Hanya admin.");
   const { provider } = await modeLive();
@@ -593,6 +689,8 @@ exports.digiflazzBridge = onCall(async (request) => {
     case "approveDeposit": return aksiApproveDeposit(uid, data);
     case "rejectDeposit": return aksiRejectDeposit(uid, data);
     case "saldoProvider": return aksiSaldoProvider(uid);
+    case "statusProvider": return aksiStatusProvider(uid);
+    case "simpanProvider": return aksiSimpanProvider(uid, data);
     default: gagal("invalid-argument", "Action tidak dikenal: " + String(data.action || ""));
   }
 });
@@ -610,8 +708,11 @@ exports.digiflazzWebhook = onRequest(async (req, res) => {
     const a = Buffer.from(expected), b = Buffer.from(given);
     if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) { res.status(401).send("signature tidak cocok"); return; }
     const d = (req.body && req.body.data) || {};
-    if (d.ref_id) {
-      await terapkanStatus(String(d.ref_id), M.normalisasiStatusDigiflazz(d.status, d.rc), d.sn || "", d.message || "", d.rc || "");
+    // ref_id dipakai sebagai ID dokumen Firestore — validasi formatnya
+    // sebelum membentuk path (temuan audit m-05).
+    const refIdWebhook = d.ref_id == null ? "" : String(d.ref_id);
+    if (/^[A-Za-z0-9_-]{4,64}$/.test(refIdWebhook)) {
+      await terapkanStatus(refIdWebhook, M.normalisasiStatusDigiflazz(d.status, d.rc), d.sn || "", d.message || "", d.rc || "");
     }
     res.status(200).send("ok");
   } catch (e) {

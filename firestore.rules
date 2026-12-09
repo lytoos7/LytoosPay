@@ -23,11 +23,11 @@ rules_version = '2';
 //   config/public     { waAdmin, providerLive } ringkasan AMAN untuk publik
 //                     (tombol WA landing & status demo); baca: siapa pun;
 //                     tulis: admin. JANGAN taruh rahasia di sini.
-//   config/provider   kredensial Digiflazz; baca & tulis: HANYA admin.
-//                     (Cloud Function membacanya lewat Admin SDK. Nilai
-//                     apiKey/webhookSecret tidak pernah dibaca-balik ke
-//                     formulir klien — Panel Admin hanya menampilkan status
-//                     "sudah diatur" dan menulis pengganti bila diisi.)
+//   config/provider   kredensial Digiflazz; klien: TIDAK ada akses sama
+//                     sekali. Hanya Cloud Function (Admin SDK) yang membaca
+//                     & menulisnya — Panel Admin memakai aksi server
+//                     statusProvider/simpanProvider sehingga nilai
+//                     apiKey/webhookSecret tidak pernah meninggalkan server.
 //   config/admin      { uids: [...] } daftar UID admin; get: hanya bila UID
 //                     pemanggil ada di daftar; tulis: admin.
 //   users/{uid}       profil + saldo; pemilik boleh membaca dan mengubah
@@ -74,9 +74,9 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // ---- Kredensial provider: rahasia, khusus admin ----
+    // ---- Kredensial provider: rahasia, HANYA Cloud Function ----
     match /config/provider {
-      allow read, write: if isAdmin();
+      allow read, write: if false;
     }
 
     // ---- Daftar admin ----
@@ -118,12 +118,15 @@ service cloud.firestore {
         && docId.matches('^[A-Za-z0-9_-]{8,40}$')
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.status == 'pending'
-        && request.resource.data.nominal is number
+        && request.resource.data.nominal is int
         && request.resource.data.nominal >= 10000
         && request.resource.data.nominal <= 10000000
         && request.resource.data.nama is string
+        && request.resource.data.nama.size() <= 100
         && request.resource.data.metode is string
+        && request.resource.data.metode.size() <= 50
         && request.resource.data.catatan is string
+        && request.resource.data.catatan.size() <= 200
         && request.resource.data.sudahBayar is bool
         && request.resource.data.dibuatPada == request.time
         && request.resource.data.keys().hasOnly(['uid', 'nama', 'nominal', 'metode', 'catatan', 'sudahBayar', 'status', 'dibuatPada']);
@@ -136,6 +139,8 @@ service cloud.firestore {
         && request.resource.data.status == 'pending'
         && request.resource.data.uid == resource.data.uid
         && request.resource.data.nominal == resource.data.nominal
+        && request.resource.data.catatan is string
+        && request.resource.data.catatan.size() <= 200
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['sudahBayar', 'catatan']);
       allow delete: if isAdmin();

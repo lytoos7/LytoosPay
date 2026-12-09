@@ -18,9 +18,16 @@ Runtime: **Node.js 20**, firebase-functions **v2** (`onCall`/`onRequest`).
     biaya admin (harga dasar produk + markup kategori `tagihan`), total bayar.
   - `bayarTagihan` `{ inqId, pin }` — pembayaran pascabayar
     (`commands: "pay-pasca"`); saldo dipotong sebesar total tagihan +
-    biaya admin; idempoten per `inqId`.
+    biaya admin; idempoten per `inqId`. **ref_id pay-pasca = inqId itu
+    sendiri** (spesifikasi Digiflazz mewajibkan ref_id pembayaran sama
+    dengan ref_id inquiry) — sekaligus menjadi ID dokumen transaksi.
+    Mode provider (demo/live) tidak boleh berubah di antara cek & bayar,
+    dan pembayaran ditahan bila harga modal provider tidak terbaca saat
+    inquiry (total bayar tidak boleh di bawah modal `price` Digiflazz;
+    biaya admin otomatis dinaikkan menutup selisih modal saat inquiry).
   - `cekStatus` `{ refId }` — tanya ulang status (idempoten per ref_id di
-    Digiflazz); kegagalan jaringan dilaporkan terstruktur tanpa mengubah status.
+    Digiflazz; pascabayar memakai `commands: "status-pasca"`); kegagalan
+    jaringan dilaporkan terstruktur tanpa mengubah status.
   - `cekPin` `{}` → `{ sudahAda }`; `aturPin` `{ pinBaru, pinLama? }` —
     PIN disimpan sebagai hash **scrypt** di `userSecrets/{uid}` (hanya
     Admin SDK). Ganti PIN wajib PIN lama; 5× salah → kunci 15 menit.
@@ -29,10 +36,23 @@ Runtime: **Node.js 20**, firebase-functions **v2** (`onCall`/`onRequest`).
     status atomik dalam transaksi Firestore.
   - `saldoProvider` `{}` (admin) — cek saldo Digiflazz dengan
     `cmd: "deposit"`; rc selain `00` dikembalikan sebagai error yang jelas.
+  - `statusProvider` `{}` / `simpanProvider` `{ username, mode, apiKeyBaru?, secretBaru? }`
+    (admin) — baca status & tulis kredensial `config/provider` dari server.
+    Rules menutup dokumen itu total untuk klien; nilai rahasia tidak pernah
+    dikembalikan ke Panel Admin (write-only, status "sudah diatur" saja).
 - `digiflazzWebhook` (HTTP) — callback status dari Digiflazz, diverifikasi
-  HMAC-SHA1 (`x-hub-signature`) memakai `webhookSecret` di `config/provider`.
+  HMAC-SHA1 (`x-hub-signature`) memakai `webhookSecret` di `config/provider`;
+  format `ref_id` divalidasi sebelum dipakai sebagai ID dokumen.
+- Jawaban HTTP 4xx dari Digiflazz yang berisi body JSON `{ data: { rc, status } }`
+  (penolakan definitif, mis. saldo kurang) diteruskan ke normalisasi status
+  agar transaksi Gagal + refund — bukan dibuang sebagai error jaringan.
+  Error jaringan murni (timeout, putus, HTTP 5xx, body non-JSON) tetap
+  mempertahankan status Pending.
 - Normalisasi status memakai string status **dan** rc Digiflazz:
-  `00` Sukses, `03` Pending, kode penolakan lain → Gagal (+ refund).
+  string eksplisit selalu menang; string `Pending` dilindungi (tidak pernah
+  menjadi Gagal karena rc — anti refund prematur); rc `00` Sukses,
+  `03`/`99` Pending, rc penolakan final (`41`/`44`/`45`) tanpa string
+  status → Gagal (+ refund), rc tak dikenal → Pending.
 - `lib-murni.js` — logika murni (harga jual/markup, total pascabayar,
   validasi nomor, deteksi operator, tanda tangan Digiflazz, hash PIN
   server, normalisasi status & inquiry) — diuji di `tests/smoke.test.js`.

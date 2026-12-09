@@ -723,7 +723,7 @@
             <div class="section-title" style="margin:26px 0 10px 0;">Provider Digiflazz</div>
             <div class="form-group"><label>Mode</label><select id="adm-prov-mode"><option value="demo">Demo (simulasi, tanpa provider)</option><option value="live">Live (Digiflazz sungguhan)</option></select></div>
             <div class="form-group"><label>Username Digiflazz</label><input type="text" id="adm-prov-user" placeholder="Username akun Digiflazz" autocomplete="off"></div>
-            <div class="form-group"><label>API Key (Production)</label><input type="password" id="adm-prov-key" placeholder="API key production Digiflazz" autocomplete="off"><div class="petunjuk" id="adm-prov-key-status">Tersimpan terenkripsi-akses di config/provider (khusus admin). Nilai TIDAK pernah ditampilkan kembali — kolom ini hanya untuk menulis/mengganti. Jangan bagikan ke siapa pun.</div></div>
+            <div class="form-group"><label>API Key (Production)</label><input type="password" id="adm-prov-key" placeholder="API key production Digiflazz" autocomplete="off"><div class="petunjuk" id="adm-prov-key-status">Tersimpan di server (config/provider) dan hanya Cloud Function yang bisa mengaksesnya — klien tidak dapat membacanya sama sekali. Nilai TIDAK pernah ditampilkan kembali — kolom ini hanya untuk menulis/mengganti. Jangan bagikan ke siapa pun.</div></div>
             <div class="form-group"><label>Webhook Secret (opsional)</label><input type="password" id="adm-prov-secret" placeholder="Secret webhook dari panel Digiflazz" autocomplete="off"><div class="petunjuk" id="adm-prov-secret-status">Sama seperti API key: hanya bisa ditulis, tidak ditampilkan kembali. URL webhook ada di functions/README.md repo ini (sesuaikan dengan project ID Firebase kamu).</div></div>
             <button class="lp-btn-primary" style="margin-top:0;" onclick="simpanProvider()">Simpan Provider</button>
 
@@ -789,6 +789,12 @@
                     <div class="receipt-row"><span class="r-label">ID Transaksi</span><span class="r-val" id="st-id">-</span></div>
                     <div class="receipt-row"><span class="r-label">Produk</span><span class="r-val" id="st-produk">-</span></div>
                     <div class="receipt-row"><span class="r-label">Tujuan</span><span class="r-val" id="st-tujuan">-</span></div>
+                    <div id="st-pasca-rows" style="display:none;">
+                        <div class="receipt-row"><span class="r-label">Nama Pelanggan</span><span class="r-val" id="st-pelanggan">-</span></div>
+                        <div class="receipt-row"><span class="r-label">Periode</span><span class="r-val" id="st-periode">-</span></div>
+                        <div class="receipt-row"><span class="r-label">Tagihan</span><span class="r-val" id="st-tagihan">-</span></div>
+                        <div class="receipt-row"><span class="r-label">Biaya Admin</span><span class="r-val" id="st-admin">-</span></div>
+                    </div>
                     <div class="receipt-row"><span class="r-label">SN</span><span class="r-val" style="color:var(--primary);" id="st-sn">-</span></div>
                     <div class="receipt-row"><span class="r-label">Keterangan</span><span class="r-val" id="st-pesan">-</span></div>
                     <div class="receipt-row receipt-total"><span>Total Bayar</span><span style="color: var(--success);" id="st-harga">Rp 0</span></div>
@@ -1057,8 +1063,8 @@ function validasiNomorTujuan(nomor, kategori) {
             _lpResolve = resolve;
             lpOpenSheet(`
                 <div class="lp-handle"></div>
-                <h3 class="lp-title" style="text-align:center;">${judul}</h3>
-                <p class="lp-msg" style="text-align:center;">${pesan || "Masukkan 6 digit PIN transaksi kamu."}</p>
+                <h3 class="lp-title" style="text-align:center;">${esc(judul)}</h3>
+                <p class="lp-msg" style="text-align:center;">${esc(pesan || "Masukkan 6 digit PIN transaksi kamu.")}</p>
                 <input type="password" id="lp-pin-field" class="lp-pin-input" maxlength="6" inputmode="numeric" autocomplete="off" placeholder="••••••">
                 <button class="lp-btn-primary" onclick="lpSubmitPin()">Lanjutkan</button>
                 <button class="lp-btn-ghost" onclick="lpCloseSheet(null)">Batal</button>
@@ -1138,6 +1144,22 @@ function validasiNomorTujuan(nomor, kategori) {
     function lpProcessing(on, text) {
         if (text) document.getElementById('lp-processing-text').innerText = text;
         document.getElementById('lp-processing').classList.toggle('show', !!on);
+    }
+    /* Penangan galat listener Firestore: dulu callback error onSnapshot
+       kosong () => {} sehingga kegagalan (mis. indeks komposit belum
+       di-deploy) diam saja. Sekarang dicatat & diberi tahu ke pengguna,
+       dibatasi maksimal 1 toast per 30 detik agar tidak membanjiri. */
+    function galatSnapshot(nama) {
+        return function (err) {
+            console.warn("Listener " + nama + " gagal:", err && err.message ? err.message : err);
+            const kini = Date.now();
+            if (kini - (window._lpGalatToastAt || 0) < 30000) return;
+            window._lpGalatToastAt = kini;
+            const perluIndeks = err && String(err.code || "").indexOf('failed-precondition') !== -1;
+            lpToast(perluIndeks
+                ? "Sebagian data belum bisa dimuat: indeks Firestore belum lengkap. Pemilik aplikasi perlu menjalankan deploy firestore (rules + indexes)."
+                : "Sebagian data gagal dimuat (" + nama + "). Periksa koneksimu, lalu muat ulang halaman.", "error");
+        };
     }
 
     // ==========================================
@@ -1241,8 +1263,11 @@ function validasiNomorTujuan(nomor, kategori) {
             document.getElementById('df-email').value = email;
             document.getElementById('df-hp').value = hp;
             document.getElementById('df-tgl').value = tglDaftar;
-            let avaURL = user.photoURL ? `<img src="${user.photoURL}" style="width:100%;height:100%;object-fit:cover;">` : `<i class="fa-solid fa-user" style="color:var(--primary); font-size:18px;"></i>`;
-            let avaLargeURL = user.photoURL ? `<img src="${user.photoURL}" style="width:100%;height:100%;object-fit:cover;">` : `<i class="fa-solid fa-user" style="color:white; font-size:40px;"></i>`;
+            // photoURL dari penyedia login: hanya skema aman yang dirender,
+            // dan nilainya tetap di-esc sebelum masuk atribut src.
+            const fotoAman = (typeof user.photoURL === 'string' && /^(https:\/\/|data:image\/)/i.test(user.photoURL)) ? esc(user.photoURL) : "";
+            let avaURL = fotoAman ? `<img src="${fotoAman}" style="width:100%;height:100%;object-fit:cover;">` : `<i class="fa-solid fa-user" style="color:var(--primary); font-size:18px;"></i>`;
+            let avaLargeURL = fotoAman ? `<img src="${fotoAman}" style="width:100%;height:100%;object-fit:cover;">` : `<i class="fa-solid fa-user" style="color:white; font-size:40px;"></i>`;
             document.getElementById('home-avatar').innerHTML = avaURL;
             document.getElementById('prof-large-avatar').innerHTML = avaLargeURL;
             const elUid = document.getElementById('adm-uid-saya'); if (elUid) elUid.innerText = user.uid;
@@ -1264,7 +1289,7 @@ function validasiNomorTujuan(nomor, kategori) {
                 if (LP.profil.username) document.getElementById('df-username').value = LP.profil.username;
                 if (LP.profil.gender) document.getElementById('df-gender').value = LP.profil.gender;
                 if (LP.profil.alamat) document.getElementById('df-alamat').value = LP.profil.alamat;
-            }, () => {}));
+            }, galatSnapshot('profil')));
 
             // Status PIN dari server (hash PIN tidak lagi ada di dokumen users)
             bridge({ action: 'cekPin' }).then((r) => {
@@ -1284,7 +1309,7 @@ function validasiNomorTujuan(nomor, kategori) {
                 document.getElementById('demo-banner').classList.toggle('show', demo);
                 document.getElementById('chip-mode-demo').style.display = demo ? 'inline-block' : 'none';
                 renderMetodeDeposit();
-            }, () => {}));
+            }, galatSnapshot('konfigurasi aplikasi')));
 
             // Cek admin: dokumen config/admin hanya terbaca oleh UID yang terdaftar
             db.collection('config').doc('admin').get().then((snap) => {
@@ -1300,14 +1325,14 @@ function validasiNomorTujuan(nomor, kategori) {
               .onSnapshot((snap) => {
                   LP.transaksi = snap.docs.map(d => Object.assign({ refId: d.id }, d.data()));
                   renderRiwayat(); renderTransaksi(); perbaruiBadgePending();
-              }, () => {}));
+              }, galatSnapshot('riwayat transaksi')));
 
             // Deposit milik sendiri
             LP._unsub.push(db.collection('deposits').where('uid', '==', user.uid).orderBy('dibuatPada', 'desc').limit(50)
               .onSnapshot((snap) => {
                   LP.depositSaya = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
                   renderDepositSaya();
-              }, () => {}));
+              }, galatSnapshot('deposit saya')));
 
             navigasiTab('home');
         } else {
@@ -1336,7 +1361,7 @@ function validasiNomorTujuan(nomor, kategori) {
             if (typeof d.providerLive === 'boolean') LP.appConfig.providerLive = d.providerLive;
         }
         terapkanConfigPublik();
-    }, () => {});
+    }, galatSnapshot('konfigurasi publik'));
 
     function perbaruiBadgePending() {
         const n = LP.transaksi.filter(t => t.status === 'Pending').length;
@@ -1592,7 +1617,7 @@ function validasiNomorTujuan(nomor, kategori) {
         const op = deteksiOperator(tujuan);
 
         const yakin = await lpConfirm({
-            title: "Konfirmasi Pembelian",
+            title: "Konfirmasi Pembelian" + (!LP.appConfig.providerLive ? " — MODE DEMO" : ""),
             rows: [["Produk", produk.nama_produk], ["Tujuan", tujuan], ["Operator", op ? op.nama : "-"], ["Saldo kamu", formatRupiah(LP.saldo)]],
             total: hargaJual,
             confirmText: "Bayar Sekarang"
@@ -1629,7 +1654,7 @@ function validasiNomorTujuan(nomor, kategori) {
         } catch (err) {
             lpProcessing(false);
             const pesan = (err && err.message) || "Terjadi kesalahan.";
-            if (pesan.indexOf('PIN_BELUM_DIBUAT') !== -1) {
+            if (pesan.indexOf('belum dibuat') !== -1) {
                 LP.hasPin = false;
                 const dibuat = await lpBuatPinSheet();
                 if (dibuat) lpToast("PIN tersimpan. Silakan ulangi pembelian.", "success");
@@ -1696,12 +1721,14 @@ function validasiNomorTujuan(nomor, kategori) {
             if (!tx) throw new Error("Jawaban server tidak lengkap.");
             bukaStrukKertas({
                 refId: tx.refId, dibuatPada: new Date(), namaProduk: tx.namaProduk, tujuan: tx.tujuan,
-                hargaJual: tx.hargaJual, status: tx.status, sn: tx.sn, pesan: tx.pesan, demo: tx.demo
+                hargaJual: tx.hargaJual, status: tx.status, sn: tx.sn, pesan: tx.pesan, demo: tx.demo,
+                pascabayar: true, namaPelanggan: tx.namaPelanggan, periode: tx.periode,
+                totalTagihan: tx.totalTagihan, biayaAdmin: tx.biayaAdmin
             });
             if (tx.status === 'Gagal') lpToast("Pembayaran gagal — saldo dikembalikan.", "error");
         } catch (err) {
             const pesan = (err && err.message) || "Terjadi kesalahan.";
-            if (pesan.indexOf('PIN_BELUM_DIBUAT') !== -1) {
+            if (pesan.indexOf('belum dibuat') !== -1) {
                 LP.hasPin = false;
                 const dibuat = await lpBuatPinSheet();
                 if (dibuat) lpToast("PIN tersimpan. Silakan ulangi pembayaran.", "success");
@@ -1737,7 +1764,9 @@ function validasiNomorTujuan(nomor, kategori) {
         bukaStrukKertas({
             refId: tx.refId, dibuatPada: lama ? lama.dibuatPada : new Date(),
             namaProduk: tx.namaProduk, tujuan: tx.tujuan, hargaJual: tx.hargaJual,
-            status: tx.status, sn: tx.sn, pesan: tx.pesan, demo: tx.demo
+            status: tx.status, sn: tx.sn, pesan: tx.pesan, demo: tx.demo,
+            pascabayar: tx.pascabayar, namaPelanggan: tx.namaPelanggan, periode: tx.periode,
+            totalTagihan: tx.totalTagihan, biayaAdmin: tx.biayaAdmin
         });
     }
 
@@ -1757,6 +1786,21 @@ function validasiNomorTujuan(nomor, kategori) {
         document.getElementById('st-id').innerText = item.refId || '-';
         document.getElementById('st-produk').innerText = item.namaProduk || '-';
         document.getElementById('st-tujuan').innerText = item.tujuan || '-';
+        // Rincian pascabayar: nama pelanggan + tagihan + biaya admin + periode.
+        const pasca = !!item.pascabayar;
+        window._strukPasca = pasca ? {
+            namaPelanggan: item.namaPelanggan || "-",
+            periode: item.periode || "-",
+            totalTagihan: Number(item.totalTagihan) || 0,
+            biayaAdmin: Number(item.biayaAdmin) || 0
+        } : null;
+        document.getElementById('st-pasca-rows').style.display = pasca ? 'block' : 'none';
+        if (pasca) {
+            document.getElementById('st-pelanggan').innerText = window._strukPasca.namaPelanggan;
+            document.getElementById('st-periode').innerText = window._strukPasca.periode;
+            document.getElementById('st-tagihan').innerText = formatRupiah(window._strukPasca.totalTagihan);
+            document.getElementById('st-admin').innerText = formatRupiah(window._strukPasca.biayaAdmin);
+        }
         document.getElementById('st-sn').innerText = item.sn || '-';
         document.getElementById('st-pesan').innerText = item.pesan || '-';
         document.getElementById('st-harga').innerText = formatRupiah(item.hargaJual);
@@ -1773,22 +1817,30 @@ function validasiNomorTujuan(nomor, kategori) {
         if (item) bukaStrukKertas(item);
     }
     function bagikanStruk() {
-        const teksStruk = [
+        const baris = [
             ...(window._strukDemo ? ["[MODE DEMO — BUKAN TRANSAKSI SUNGGUHAN]"] : []),
             "STRUK LYTOOSPAY (" + document.getElementById('st-status-badge').innerText + ")",
             "Waktu: " + document.getElementById('st-waktu').innerText,
             "ID Transaksi: " + document.getElementById('st-id').innerText,
             "Produk: " + document.getElementById('st-produk').innerText,
-            "Tujuan: " + document.getElementById('st-tujuan').innerText,
-            "SN: " + document.getElementById('st-sn').innerText,
-            "Total Bayar: " + document.getElementById('st-harga').innerText
-        ].join("\n");
+            "Tujuan: " + document.getElementById('st-tujuan').innerText
+        ];
+        if (window._strukPasca) {
+            baris.push("Nama Pelanggan: " + window._strukPasca.namaPelanggan);
+            baris.push("Periode: " + window._strukPasca.periode);
+            baris.push("Tagihan: " + formatRupiah(window._strukPasca.totalTagihan));
+            baris.push("Biaya Admin: " + formatRupiah(window._strukPasca.biayaAdmin));
+        }
+        baris.push("SN: " + document.getElementById('st-sn').innerText);
+        baris.push("Total Bayar: " + document.getElementById('st-harga').innerText);
+        const teksStruk = baris.join("\n");
         if (navigator.share) {
             navigator.share({ title: "Struk LytoosPay", text: teksStruk }).catch(() => {});
         } else if (navigator.clipboard) {
             navigator.clipboard.writeText(teksStruk).then(() => lpToast("Teks struk tersalin. Tempel untuk membagikannya.", "success"));
         } else {
-            lpInfo({ fa: 'fa-receipt', title: 'Struk LytoosPay', message: teksStruk.replace(/\n/g, '<br>'), buttonText: 'Tutup' });
+            // teksStruk memuat SN dari provider — wajib di-esc sebelum HTML.
+            lpInfo({ fa: 'fa-receipt', title: 'Struk LytoosPay', message: esc(teksStruk).replace(/\n/g, '<br>'), buttonText: 'Tutup' });
         }
     }
     function tutupStruk() { navigasiTab('riwayat'); }
@@ -1848,6 +1900,7 @@ function validasiNomorTujuan(nomor, kategori) {
     }
     async function kirimDeposit() {
         const nominal = Number(document.getElementById('dep-nominal').value) || 0;
+        if (!Number.isInteger(nominal)) { lpToast("Nominal top up harus bilangan bulat (tanpa sen/desimal).", "error"); return; }
         if (nominal < 10000) { lpToast("Nominal top up minimal Rp 10.000.", "error"); return; }
         if (nominal > 10000000) { lpToast("Nominal top up maksimal Rp 10.000.000 per permintaan.", "error"); return; }
         if (!_depMetode) { lpToast("Pilih metode pembayaran dulu.", "error"); return; }
@@ -1917,19 +1970,19 @@ function validasiNomorTujuan(nomor, kategori) {
         LP._unsub.push(db.collection('deposits').orderBy('dibuatPada', 'desc').limit(100).onSnapshot((snap) => {
             LP.adminDeposit = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
             renderAdminDeposit(); renderAdminRingkasan();
-        }, () => {}));
+        }, galatSnapshot('admin: deposit')));
         LP._unsub.push(db.collection('users').limit(200).onSnapshot((snap) => {
             LP.adminPengguna = snap.docs.map(d => Object.assign({ uid: d.id }, d.data()));
             renderAdminPengguna(); renderAdminRingkasan();
-        }, () => {}));
+        }, galatSnapshot('admin: pengguna')));
         LP._unsub.push(db.collection('products').onSnapshot((snap) => {
             LP.adminProduk = snap.docs.map(d => Object.assign({ docId: d.id }, d.data()));
             renderAdminProduk();
-        }, () => {}));
+        }, galatSnapshot('admin: produk')));
         LP._unsub.push(db.collection('transactions').orderBy('dibuatPada', 'desc').limit(100).onSnapshot((snap) => {
             LP.adminTx = snap.docs.map(d => Object.assign({ refId: d.id }, d.data()));
             renderAdminTx(); renderAdminRingkasan();
-        }, () => {}));
+        }, galatSnapshot('admin: transaksi')));
         muatPengaturanAdmin();
     }
     function renderAdminRingkasan() {
@@ -1981,10 +2034,14 @@ function validasiNomorTujuan(nomor, kategori) {
         const kata = (document.getElementById('adm-cari-produk').value || "").toLowerCase();
         const list = LP.adminProduk.filter(p => !kata || (String(p.nama_produk) + " " + p.sku + " " + p.provider).toLowerCase().indexOf(kata) !== -1);
         if (!list.length) { box.innerHTML = `<div class="keadaan-kosong"><i class="fa-solid fa-box-open"></i>Tidak ada produk yang cocok.</div>`; return; }
-        box.innerHTML = list.slice(0, 200).map(p => {
+        const BATAS_TAMPIL = 200;
+        let html = list.slice(0, BATAS_TAMPIL).map(p => {
             const jual = hitungHargaJual(p.harga, LP.appConfig.markup, p.kategori);
             return `<div class="sub-item-card" data-act="admin-produk" data-doc="${esc(p.docId || p.sku)}"><div class="sub-item-left"><div class="sub-item-info"><h4 style="margin:0;">${esc(p.nama_produk)}</h4><p style="margin:0;">${esc(p.sku)} · ${esc(p.provider)} · ${esc(LP_NAMA_KATEGORI[p.kategori] || p.kategori)}</p></div></div><div style="text-align:right;"><div style="font-weight:700; font-size:12.5px;">Modal ${formatRupiah(p.harga)}</div><div style="font-size:11.5px; color:var(--success); font-weight:700;">Jual ${formatRupiah(jual)}</div>${p.aktif === false ? '<span class="chip-status chip-gagal">Nonaktif</span>' : '<span class="chip-status chip-sukses">Aktif</span>'}</div></div>`;
         }).join("");
+        // Jangan potong diam-diam: beri tahu berapa yang tampil dari total.
+        html += `<div class="petunjuk" style="text-align:center; padding:8px 0;">Menampilkan ${Math.min(list.length, BATAS_TAMPIL)} dari ${list.length} produk${list.length > BATAS_TAMPIL ? " — persempit lewat kolom pencarian untuk melihat sisanya" : ""}.</div>`;
+        box.innerHTML = html;
     }
     function formProduk(docId) {
         const p = docId ? LP.adminProduk.find(x => (x.docId || x.sku) === docId) : null;
@@ -2017,6 +2074,9 @@ function validasiNomorTujuan(nomor, kategori) {
         const harga = Number(document.getElementById('fp-harga').value) || 0;
         const aktif = document.getElementById('fp-aktif').value === '1';
         if (!sku || !nama || !provider || harga <= 0) { lpToast("SKU, nama, provider, dan harga modal wajib diisi dengan benar.", "error"); return; }
+        // SKU menjadi ID dokumen & kode Digiflazz — aturan yang sama dengan
+        // skuValid di server: huruf/angka/_.- saja, tanpa garis miring.
+        if (!/^[A-Za-z0-9_.-]{1,64}$/.test(sku) || sku === "." || sku === "..") { lpToast("SKU tidak valid. Gunakan huruf, angka, titik, strip, atau garis bawah (tanpa spasi / garis miring).", "error"); return; }
         try {
             // Produk lama diedit pada dokumen yang SAMA (ID tidak berubah,
             // termasuk dokumen warisan ber-ID huruf kecil seperti s5/s10) —
@@ -2028,7 +2088,7 @@ function validasiNomorTujuan(nomor, kategori) {
         } catch (e) { lpToast("Gagal menyimpan produk.", "error"); }
     }
     async function hapusProduk(docId, skuLabel) {
-        const ok = await lpConfirm({ title: "Hapus Produk?", message: "Produk " + (skuLabel || docId) + " akan dihapus dari katalog dan tidak bisa dibeli lagi.", confirmText: "Ya, Hapus" });
+        const ok = await lpConfirm({ title: "Hapus Produk?", message: "Produk " + esc(skuLabel || docId) + " akan dihapus dari katalog dan tidak bisa dibeli lagi.", confirmText: "Ya, Hapus" });
         if (!ok) return;
         try {
             await db.collection('products').doc(docId).delete();
@@ -2082,27 +2142,13 @@ function validasiNomorTujuan(nomor, kategori) {
                 document.getElementById('adm-qris-nama').value = bayar.qrisNama || "";
                 document.getElementById('adm-wa').value = bayar.waAdmin || "";
             }
-            const provSnap = await db.collection('config').doc('provider').get();
-            if (provSnap.exists) {
-                const p = provSnap.data();
-                document.getElementById('adm-prov-mode').value = p.mode === 'live' ? 'live' : 'demo';
-                document.getElementById('adm-prov-user').value = p.username || "";
-                // Rahasia TIDAK dibaca-balik ke DOM (write-only): formulir hanya
-                // menunjukkan status "sudah diatur"; isi kolom hanya bila mengganti.
-                LP._provTerdaftar = { apiKey: !!p.apiKey, webhookSecret: !!p.webhookSecret };
-                const elKey = document.getElementById('adm-prov-key');
-                elKey.value = "";
-                elKey.placeholder = p.apiKey ? "Sudah diatur — isi hanya bila ingin mengganti" : "API key production Digiflazz";
-                const elSecret = document.getElementById('adm-prov-secret');
-                elSecret.value = "";
-                elSecret.placeholder = p.webhookSecret ? "Sudah diatur — isi hanya bila ingin mengganti" : "Secret webhook dari panel Digiflazz";
-                document.getElementById('adm-prov-key-status').innerText = p.apiKey
-                    ? "Status: API key SUDAH diatur (tidak ditampilkan). Isi kolom hanya bila ingin menggantinya."
-                    : "Status: API key BELUM diatur. Isi kolom untuk menyimpannya.";
-                document.getElementById('adm-prov-secret-status').innerText = p.webhookSecret
-                    ? "Status: webhook secret SUDAH diatur (tidak ditampilkan). Isi kolom hanya bila ingin menggantinya."
-                    : "Status: webhook secret belum diatur (opsional).";
-            }
+            // Kredensial provider TIDAK dibaca dari Firestore oleh klien
+            // (rules menolak total) — statusnya diambil dari server lewat
+            // aksi statusProvider; nilai rahasia tidak pernah ke browser.
+            try {
+                const rProv = await bridge({ action: 'statusProvider' });
+                if (rProv.data) terapkanStatusProviderUI(rProv.data);
+            } catch (e) { /* status provider gagal dimuat; form tetap bisa diisi */ }
             const admSnap = await db.collection('config').doc('admin').get();
             if (admSnap.exists) document.getElementById('adm-uids').value = (admSnap.data().uids || []).join("\n");
             renderAdminMarkup();
@@ -2124,6 +2170,26 @@ function validasiNomorTujuan(nomor, kategori) {
             lpToast("Pengaturan pembayaran tersimpan.", "success");
         } catch (e) { lpToast("Gagal menyimpan pengaturan.", "error"); }
     }
+    /* Terapkan status kredensial dari server ke formulir Pengaturan.
+       Dipakai saat memuat halaman DAN sesudah simpan — status teks &
+       placeholder langsung segar tanpa memuat ulang halaman. */
+    function terapkanStatusProviderUI(d) {
+        document.getElementById('adm-prov-mode').value = d.mode === 'live' ? 'live' : 'demo';
+        document.getElementById('adm-prov-user').value = d.username || "";
+        LP._provTerdaftar = { apiKey: !!d.apiKeyTerdaftar, webhookSecret: !!d.webhookSecretTerdaftar };
+        const elKey = document.getElementById('adm-prov-key');
+        elKey.value = "";
+        elKey.placeholder = d.apiKeyTerdaftar ? "Sudah diatur — isi hanya bila ingin mengganti" : "API key production Digiflazz";
+        const elSecret = document.getElementById('adm-prov-secret');
+        elSecret.value = "";
+        elSecret.placeholder = d.webhookSecretTerdaftar ? "Sudah diatur — isi hanya bila ingin mengganti" : "Secret webhook dari panel Digiflazz";
+        document.getElementById('adm-prov-key-status').innerText = d.apiKeyTerdaftar
+            ? "Status: API key SUDAH diatur (tidak ditampilkan). Isi kolom hanya bila ingin menggantinya."
+            : "Status: API key BELUM diatur. Isi kolom untuk menyimpannya.";
+        document.getElementById('adm-prov-secret-status').innerText = d.webhookSecretTerdaftar
+            ? "Status: webhook secret SUDAH diatur (tidak ditampilkan). Isi kolom hanya bila ingin menggantinya."
+            : "Status: webhook secret belum diatur (opsional).";
+    }
     async function simpanProvider() {
         const mode = document.getElementById('adm-prov-mode').value;
         const username = document.getElementById('adm-prov-user').value.trim();
@@ -2132,22 +2198,17 @@ function validasiNomorTujuan(nomor, kategori) {
         const terdaftar = LP._provTerdaftar || {};
         const punyaKey = !!apiKeyBaru || !!terdaftar.apiKey;
         if (mode === 'live' && (!username || !punyaKey)) { lpToast("Mode Live butuh username dan API key Digiflazz.", "error"); return; }
+        lpProcessing(true, "Menyimpan pengaturan provider...");
         try {
-            // Write-only: field rahasia hanya ditulis bila admin mengisi kolomnya;
-            // kolom kosong = nilai lama dipertahankan (merge).
-            const prov = { username: username, mode: mode };
-            if (apiKeyBaru) prov.apiKey = apiKeyBaru;
-            if (secretBaru) prov.webhookSecret = secretBaru;
-            await db.collection('config').doc('provider').set(prov, { merge: true });
-            const live = mode === 'live' && !!username && punyaKey;
-            await db.collection('config').doc('app').set({ providerLive: live }, { merge: true });
-            // Status yang sama dicerminkan ke config/public (sumber status demo UI).
-            await db.collection('config').doc('public').set({ providerLive: live }, { merge: true });
-            LP._provTerdaftar = { apiKey: punyaKey, webhookSecret: !!secretBaru || !!terdaftar.webhookSecret };
-            document.getElementById('adm-prov-key').value = "";
-            document.getElementById('adm-prov-secret').value = "";
+            // Penulisan lewat server (aksi simpanProvider): config/provider
+            // tertutup total untuk klien. Kolom rahasia kosong = nilai lama
+            // dipertahankan server; respons membawa status terbaru yang
+            // langsung diterapkan ke UI.
+            const r = await bridge({ action: 'simpanProvider', username: username, mode: mode, apiKeyBaru: apiKeyBaru, secretBaru: secretBaru });
+            if (r.data) terapkanStatusProviderUI(r.data);
             lpToast(mode === 'live' ? "Provider LIVE tersimpan." : "Provider disimpan dalam MODE DEMO.", "success");
-        } catch (e) { lpToast("Gagal menyimpan provider.", "error"); }
+        } catch (e) { lpToast((e && e.message) || "Gagal menyimpan provider.", "error"); }
+        finally { lpProcessing(false); }
     }
     async function simpanAdminUids() {
         const uids = document.getElementById('adm-uids').value.split("\n").map(s => s.trim()).filter(Boolean);

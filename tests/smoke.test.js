@@ -111,16 +111,49 @@ cek("normalisasi status memakai rc Digiflazz", () => {
   assert.strictEqual(M.normalisasiStatusDigiflazz("Pending", "00"), "Sukses");
   assert.strictEqual(M.normalisasiStatusDigiflazz("", "03"), "Pending");
   assert.strictEqual(M.normalisasiStatusDigiflazz("Pending", "03"), "Pending");
-  // Kode penolakan jelas -> Gagal (layak refund), bukan Pending permanen.
+  // Kode penolakan final yang jelas (tanpa string status) -> Gagal (refund).
   assert.strictEqual(M.normalisasiStatusDigiflazz("", "41"), "Gagal");
-  assert.strictEqual(M.normalisasiStatusDigiflazz("Pending", "44"), "Gagal");
+  assert.strictEqual(M.normalisasiStatusDigiflazz("", "44"), "Gagal");
   assert.strictEqual(M.normalisasiStatusDigiflazz("", "45"), "Gagal");
   // String eksplisit selalu menang atas rc.
   assert.strictEqual(M.normalisasiStatusDigiflazz("Sukses", "41"), "Sukses");
   assert.strictEqual(M.normalisasiStatusDigiflazz("Gagal", "00"), "Gagal");
-  // rc kosong / tak dikenal tanpa string -> Pending (aman).
+  assert.strictEqual(M.normalisasiStatusDigiflazz("Gagal", "44"), "Gagal");
+  // rc kosong / tak dikenal tanpa string -> Pending (aman, anti refund prematur).
   assert.strictEqual(M.normalisasiStatusDigiflazz("", ""), "Pending");
   assert.strictEqual(M.normalisasiStatusDigiflazz("", null), "Pending");
+  assert.strictEqual(M.normalisasiStatusDigiflazz("", "77"), "Pending");
+});
+cek("status Pending & rc 99 DILINDUNGI dari refund prematur (audit M-02)", () => {
+  // rc 99 = DF Router Issue: gangguan sementara, transaksi bisa tetap sukses.
+  assert.strictEqual(M.normalisasiStatusDigiflazz("", "99"), "Pending");
+  assert.strictEqual(M.normalisasiStatusDigiflazz("Pending", "99"), "Pending");
+  // String "Pending" eksplisit tidak diubah rc apa pun menjadi Gagal —
+  // yang dilindungi adalah status Pending; Gagal hanya dari string "Gagal"
+  // atau rc penolakan final TANPA string status.
+  assert.strictEqual(M.normalisasiStatusDigiflazz("Pending", "44"), "Pending");
+  assert.strictEqual(M.normalisasiStatusDigiflazz("Pending", "41"), "Pending");
+});
+cek("tafsir jawaban HTTP provider: 4xx JSON diteruskan, sisanya error (audit M-01)", () => {
+  const ok200 = M.tafsirJawabanHttp(200, JSON.stringify({ data: { status: "Sukses", rc: "00" } }));
+  assert.strictEqual(ok200.ok, true);
+  assert.strictEqual(ok200.data.data.rc, "00");
+  // Penolakan definitif Digiflazz sering tiba sebagai HTTP 400 + body JSON:
+  // WAJIB diteruskan agar pemanggil bisa menormalisasi -> Gagal + refund.
+  const tolak = M.tafsirJawabanHttp(400, JSON.stringify({ data: { status: "Gagal", rc: "44", message: "Saldo tidak cukup" } }));
+  assert.strictEqual(tolak.ok, true);
+  assert.strictEqual(M.normalisasiStatusDigiflazz(tolak.data.data.status, tolak.data.data.rc), "Gagal");
+  const tolak41 = M.tafsirJawabanHttp(422, JSON.stringify({ data: { rc: "41" } }));
+  assert.strictEqual(tolak41.ok, true);
+  // 4xx tanpa data terstruktur / non-JSON -> error jaringan (tetap Pending).
+  assert.strictEqual(M.tafsirJawabanHttp(400, JSON.stringify({ error: "bad" })).ok, false);
+  assert.strictEqual(M.tafsirJawabanHttp(400, "<html>Bad Request</html>").ok, false);
+  assert.strictEqual(M.tafsirJawabanHttp(404, "not found").ok, false);
+  // 5xx selalu error walau body-nya JSON (gangguan server provider).
+  assert.strictEqual(M.tafsirJawabanHttp(500, JSON.stringify({ data: { rc: "44" } })).ok, false);
+  assert.strictEqual(M.tafsirJawabanHttp(503, "").ok, false);
+  // 200 non-JSON -> error baca.
+  assert.strictEqual(M.tafsirJawabanHttp(200, "bukan json").ok, false);
 });
 cek("idempotensi: refId deterministik dari clientRequestId", () => {
   const a = M.refIdDariClientRequestId("uid-1", "req-abc12345");
@@ -158,6 +191,30 @@ cek("normalisasi inquiry pascabayar Digiflazz", () => {
   assert.strictEqual(M.normalisasiInquiryPascabayar({ price: 44000 }).totalTagihan, 44000);
   assert.strictEqual(M.normalisasiInquiryPascabayar(null).totalTagihan, 0);
   assert.strictEqual(M.normalisasiInquiryPascabayar({ rc: "41" }).status, "Gagal");
+  // Modal provider (price) & saran harga jual (selling_price) ikut terbaca.
+  const n3 = M.normalisasiInquiryPascabayar({ bill_amount: 100000, price: 102500, selling_price: 105000, rc: "00", status: "Sukses" });
+  assert.strictEqual(n3.totalTagihan, 100000);
+  assert.strictEqual(n3.hargaModal, 102500);
+  assert.strictEqual(n3.hargaJualProvider, 105000);
+  assert.strictEqual(M.normalisasiInquiryPascabayar({ bill_amount: 50000 }).hargaModal, 0);
+});
+cek("penjaga modal pascabayar: totalBayar tidak boleh di bawah modal (audit M-03)", () => {
+  // Biaya admin hasil markup sudah menutup modal -> tidak berubah.
+  const aman = M.sesuaikanTotalPascabayar(M.hitungTotalPascabayar(100000, 2500, {}), 101000);
+  assert.strictEqual(aman.totalBayar, 102500);
+  assert.strictEqual(aman.biayaAdmin, 2500);
+  assert.strictEqual(aman.disesuaikan, false);
+  assert.strictEqual(aman.hargaTakLengkap, false);
+  // Modal provider (102.500) di atas total awal (102.500-2.500=100.000+0):
+  // biaya admin dinaikkan tepat menutup selisih.
+  const naik = M.sesuaikanTotalPascabayar(M.hitungTotalPascabayar(100000, 0, {}), 102500);
+  assert.strictEqual(naik.totalBayar, 102500);
+  assert.strictEqual(naik.biayaAdmin, 2500);
+  assert.strictEqual(naik.disesuaikan, true);
+  // Modal tidak terbaca -> ditandai tak lengkap (pemanggil menahan pembayaran).
+  const kosong = M.sesuaikanTotalPascabayar(M.hitungTotalPascabayar(100000, 2500, {}), 0);
+  assert.strictEqual(kosong.hargaTakLengkap, true);
+  assert.strictEqual(kosong.totalBayar, 102500);
 });
 cek("hitung total pascabayar = tagihan + biaya admin bermarkup", () => {
   const t1 = M.hitungTotalPascabayar(100000, 2500, { tagihan: { tipe: "nominal", nilai: 500 } });
@@ -168,6 +225,36 @@ cek("hitung total pascabayar = tagihan + biaya admin bermarkup", () => {
   assert.strictEqual(t2.totalBayar, 102750);
   const t3 = M.hitungTotalPascabayar(0, 2500, {});
   assert.strictEqual(t3.totalBayar, 2500);
+});
+
+console.log("== Regresi audit konfirmasi (sumber functions & rules) ==");
+const sumberFungsi = fs.readFileSync(path.join(__dirname, "..", "functions", "index.js"), "utf8");
+const sumberRules = fs.readFileSync(path.join(__dirname, "..", "firestore.rules"), "utf8");
+cek("FATAL: ref_id pay-pasca = inqId (sama dengan inq-pasca)", () => {
+  assert(sumberFungsi.indexOf('refIdDariClientRequestId(uid, "inq-"') === -1,
+    "aksiBayarTagihan tidak boleh lagi menurunkan refId LP... dari inqId");
+  assert(sumberFungsi.indexOf("const refId = inqId;") !== -1,
+    "aksiBayarTagihan harus memakai inqId langsung sebagai refId");
+  assert(sumberFungsi.indexOf('"pay-pasca")') !== -1, "pay-pasca tetap dipakai untuk pembayaran");
+});
+cek("M-03: cek status pascabayar memakai commands status-pasca", () => {
+  assert(sumberFungsi.indexOf('"status-pasca"') !== -1);
+  assert(sumberFungsi.indexOf('tx.pascabayar ? "pay-pasca"') === -1,
+    "cekStatus tidak boleh memakai pay-pasca");
+});
+cek("M-01: postJson menafsir jawaban HTTP lewat lib-murni", () => {
+  assert(sumberFungsi.indexOf("M.tafsirJawabanHttp(res.statusCode, buf)") !== -1);
+});
+cek("m-03: config/provider tertutup total untuk klien di rules", () => {
+  const blok = sumberRules.slice(sumberRules.indexOf("match /config/provider"));
+  assert(blok.indexOf("allow read, write: if false;") !== -1);
+  assert(sumberFungsi.indexOf('case "statusProvider"') !== -1);
+  assert(sumberFungsi.indexOf('case "simpanProvider"') !== -1);
+});
+cek("m-05: rules deposits mewajibkan nominal int & batas panjang string", () => {
+  assert(sumberRules.indexOf("nominal is int") !== -1);
+  assert(sumberRules.indexOf("nama.size() <= 100") !== -1);
+  assert(sumberRules.indexOf("catatan.size() <= 200") !== -1);
 });
 
 console.log("== LP_PURE (klien, dari index.html) ==");

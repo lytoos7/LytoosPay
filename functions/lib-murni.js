@@ -182,11 +182,29 @@ function skuValid(v) {
 
 /* ---------- Status Digiflazz ---------- */
 /*
+ * Kode rc Digiflazz yang merupakan PENOLAKAN FINAL yang jelas (transaksi
+ * pasti tidak diproses — aman dinyatakan Gagal & refund):
+ *   "41" tanda tangan / akses tidak valid, "44" saldo Digiflazz tidak cukup,
+ *   "45" nomor tujuan / produk tidak valid.
+ * Kode bermasalah SEMENTARA yang TIDAK boleh memicu refund:
+ *   "03" transaksi sedang diproses, "99" DF Router Issue (gangguan router
+ *   Digiflazz — transaksi bisa tetap berlanjut & sukses beberapa saat lagi).
+ */
+const RC_TOLAK_FINAL = ["41", "44", "45"];
+const RC_BELUM_FINAL = ["03", "99"];
+
+/*
  * Normalisasi status provider menjadi 'Sukses' | 'Pending' | 'Gagal'.
- * Memakai string status DAN response code (rc) Digiflazz:
- *   rc "00" -> Sukses, rc "03" -> Pending (sedang diproses),
- *   rc lain yang terisi = kode penolakan jelas -> Gagal (layak refund).
- * String status eksplisit ("Sukses"/"Gagal") selalu menang atas rc.
+ * Aturan (audit konfirmasi 9 Des 2026, temuan M-02):
+ *   - String status eksplisit selalu menang: "Sukses" -> Sukses,
+ *     "Gagal" -> Gagal.
+ *   - String "Pending" DILINDUNGI: tidak pernah diubah menjadi Gagal hanya
+ *     karena rc — provider menyatakan transaksi belum final; status akhir
+ *     datang lewat webhook / cek status. (Refund prematur = kerugian nyata
+ *     bila transaksi ternyata sukses sesudahnya.)
+ *   - rc "00" -> Sukses; rc "03"/"99" -> Pending.
+ *   - Tanpa string status yang jelas: rc penolakan final -> Gagal;
+ *     rc lain / kosong / tak dikenal -> Pending (aman: tidak refund prematur).
  */
 function normalisasiStatusDigiflazz(status, rc) {
   const s = String(status || "").toLowerCase();
@@ -194,9 +212,38 @@ function normalisasiStatusDigiflazz(status, rc) {
   if (s.includes("gagal") || s === "failed" || s === "error") return "Gagal";
   const r = rc == null ? "" : String(rc).trim();
   if (r === "00") return "Sukses";
-  if (r === "03") return "Pending";
-  if (r) return "Gagal";
+  if (RC_BELUM_FINAL.indexOf(r) !== -1) return "Pending";
+  if (s.includes("pending")) return "Pending";
+  if (RC_TOLAK_FINAL.indexOf(r) !== -1) return "Gagal";
   return "Pending";
+}
+
+/*
+ * Tafsir jawaban HTTP dari provider (dipakai postJson di index.js).
+ * Digiflazz kerap menjawab penolakan DEFINITIF dengan HTTP 4xx berisi body
+ * JSON { data: { status, rc, message } } — body itu harus diteruskan ke
+ * pemanggil agar status bisa dinormalisasi (Gagal -> refund), BUKAN dibuang
+ * sebagai error jaringan (yang akan menggantungkan transaksi di Pending
+ * selamanya). Error jaringan murni — timeout, koneksi putus, HTTP 5xx,
+ * body non-JSON — tetap diperlakukan sebagai error (status Pending aman).
+ * Mengembalikan { ok:true, data } atau { ok:false, pesan }.
+ */
+function tafsirJawabanHttp(statusCode, buf) {
+  const teks = String(buf == null ? "" : buf);
+  let parsed = null;
+  try { parsed = JSON.parse(teks); } catch (e) { parsed = null; }
+  if (statusCode >= 400 && statusCode < 500) {
+    if (parsed && parsed.data && typeof parsed.data === "object" &&
+        (parsed.data.rc != null || parsed.data.status != null)) {
+      return { ok: true, data: parsed };
+    }
+    return { ok: false, pesan: "Provider menjawab HTTP " + statusCode + ": " + teks.slice(0, 200) };
+  }
+  if (statusCode >= 400) {
+    return { ok: false, pesan: "Provider menjawab HTTP " + statusCode + ": " + teks.slice(0, 200) };
+  }
+  if (parsed) return { ok: true, data: parsed };
+  return { ok: false, pesan: "Jawaban provider tidak terbaca: " + teks.slice(0, 200) };
 }
 
 /* ---------- Pascabayar ---------- */
@@ -214,8 +261,12 @@ function angkaPertama(kandidat) {
 }
 /*
  * Normalisasi jawaban inquiry pascabayar Digiflazz (commands "inq-pasca")
- * menjadi { namaPelanggan, totalTagihan, periode, status, rc, sn }.
+ * menjadi { namaPelanggan, totalTagihan, periode, status, rc, sn,
+ *           hargaModal, hargaJualProvider }.
  * Field Digiflazz tersebar di data.* dan data.desc.* — dicari toleran.
+ * hargaModal = d.price (yang benar-benar dipotong Digiflazz dari saldo
+ * deposit penjual); hargaJualProvider = d.selling_price (saran harga jual
+ * dari Digiflazz). Keduanya dipakai penjaga modal di sesuaikanTotalPascabayar.
  */
 function normalisasiInquiryPascabayar(d) {
   d = d || {};
@@ -232,7 +283,36 @@ function normalisasiInquiryPascabayar(d) {
     status: normalisasiStatusDigiflazz(d.status, d.rc),
     rc: d.rc == null ? "" : String(d.rc),
     sn: String(d.sn || ""),
+    hargaModal: Math.round(angkaPertama([d.price, desc.price])),
+    hargaJualProvider: Math.round(angkaPertama([d.selling_price, desc.selling_price])),
   };
+}
+
+/*
+ * Penjaga modal pascabayar (audit konfirmasi 9 Des 2026, temuan M-03):
+ * totalBayar ke pelanggan TIDAK BOLEH lebih rendah dari hargaModal provider
+ * (d.price) — bila biaya admin hasil markup belum menutup selisihnya, biaya
+ * admin dinaikkan tepat sebesar kekurangan itu. Bila hargaModal tidak
+ * terbaca (0), hasil ditandai hargaTakLengkap agar pemanggil bisa
+ * memperlakukannya secara aman (jangan memotong saldo buta).
+ * `hitung` = hasil hitungTotalPascabayar(). Tidak mengubah argumen.
+ */
+function sesuaikanTotalPascabayar(hitung, hargaModal) {
+  const modal = Math.max(0, Math.round(Number(hargaModal) || 0));
+  const hasil = {
+    totalTagihan: hitung.totalTagihan,
+    biayaAdmin: hitung.biayaAdmin,
+    totalBayar: hitung.totalBayar,
+    hargaModal: modal,
+    hargaTakLengkap: modal <= 0,
+    disesuaikan: false,
+  };
+  if (modal > 0 && hasil.totalBayar < modal) {
+    hasil.biayaAdmin += modal - hasil.totalBayar;
+    hasil.totalBayar = modal;
+    hasil.disesuaikan = true;
+  }
+  return hasil;
 }
 
 module.exports = {
@@ -251,7 +331,11 @@ module.exports = {
   clientRequestIdValid,
   skuValid,
   normalisasiStatusDigiflazz,
+  tafsirJawabanHttp,
   normalisasiInquiryPascabayar,
+  sesuaikanTotalPascabayar,
+  RC_TOLAK_FINAL,
+  RC_BELUM_FINAL,
   PREFIX_OPERATOR,
   KATEGORI_HP,
   KATEGORI_HP_ATAU_ID,
