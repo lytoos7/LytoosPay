@@ -23,7 +23,7 @@ const awal = html.indexOf("/* LP_PURE_START");
 const akhir = html.indexOf("/* LP_PURE_END */");
 assert(awal !== -1 && akhir !== -1, "Penanda LP_PURE tidak ditemukan di index.html");
 const kodeKlien = html.slice(awal, akhir);
-const K = new Function(kodeKlien + "\nreturn { formatRupiah, hitungHargaJual, normalisasiNomor, deteksiOperator, validasiNomorTujuan, cocokPencarianProduk, produkSaldoNominal, produkMasukKelompok, buatKelompokProduk, saringIndeksProduk };")();
+const K = new Function(kodeKlien + "\nreturn { formatRupiah, hitungHargaJual, normalisasiNomor, deteksiOperator, validasiNomorTujuan, cocokPencarianProduk, produkSaldoNominal, produkMasukKelompok, buatKelompokProduk, saringIndeksProduk, kodeTampil, kodeTampilDaftar };")();
 
 console.log("== lib-murni (server) ==");
 cek("formatRupiah dasar", () => {
@@ -418,6 +418,92 @@ cek("halaman Game: 6 game pilihan Charly, beranda satu menu Semua Game + jalan p
     assert(html.indexOf("name: '" + n + "'") !== -1, n + " harus tampil di halaman Game"));
   // Kembali dari form game me-render ulang halaman pilihan (bukan basi).
   assert(html.indexOf("bukaNavBertingkat(currentSelectedCategory)") !== -1);
+});
+
+console.log("== Kode tampil produk (klien) ==");
+cek("kode tampil: awalan per layanan + 5 digit, mis. MLBBxxxxx", () => {
+  const kasus = [
+    [{ provider: "ml", kategori: "game", sku: "ML86" }, "MLBB"],
+    [{ provider: "ff", kategori: "game", sku: "FF70" }, "FF"],
+    [{ provider: "pubgm", kategori: "game", sku: "PUBG60" }, "PUBGM"],
+    [{ provider: "magicchess", kategori: "game", sku: "MC1" }, "MC"],
+    [{ provider: "hok", kategori: "game", sku: "HOK1" }, "HOK"],
+    [{ provider: "dana", kategori: "ewallet", sku: "DANA50" }, "DANA"],
+    [{ provider: "ewallet_bebas", kategori: "tagihan", sku: "post123" }, "DANA"],
+    [{ provider: "ovo", kategori: "ewallet", sku: "OVO50" }, "OVO"],
+    [{ provider: "gopay", kategori: "ewallet", sku: "GP50" }, "GOPAY"],
+    [{ provider: "shopeepay", kategori: "ewallet", sku: "SP50" }, "SPAY"],
+    [{ provider: "linkaja", kategori: "ewallet", sku: "LA50" }, "LINKAJA"],
+    [{ provider: "isaku", kategori: "ewallet", sku: "IS50" }, "ISAKU"],
+    [{ provider: "kvision", kategori: "tv_berbayar", sku: "pre32438630" }, "KVSN"],
+    [{ provider: "nexmedia", kategori: "tv_berbayar", sku: "NEX1" }, "NEX"],
+    [{ provider: "transvision", kategori: "tv_berbayar", sku: "TR1" }, "TRANS"],
+    [{ provider: "matrix", kategori: "tv_berbayar", sku: "MX1" }, "MATRIX"],
+    [{ provider: "telkomsel", kategori: "pulsa", sku: "S5" }, "TSEL"],
+    [{ provider: "indosat", kategori: "pulsa", sku: "I5" }, "ISAT"],
+    [{ provider: "xl", kategori: "pulsa", sku: "X5" }, "XL"],
+    [{ provider: "axis", kategori: "pulsa", sku: "A5" }, "AXIS"],
+    [{ provider: "tri", kategori: "pulsa", sku: "T5" }, "TRI"],
+    [{ provider: "by.u", kategori: "pulsa", sku: "BYU5" }, "BYU"],
+    [{ provider: "smartfren", kategori: "pulsa", sku: "SF5" }, "SMART"],
+    [{ provider: "pln", kategori: "token_pln", sku: "PLN20" }, "PLN"],
+    [{ provider: "pdam", kategori: "tagihan", sku: "post709" }, "PDAM"],
+    [{ provider: "bpjs", kategori: "tagihan", sku: "BPJS1" }, "BPJS"],
+    // Fallback: provider tak dikenal -> huruf-angka kapital maks 6.
+    [{ provider: "jawara-vision-x", kategori: "tv_berbayar", sku: "J1" }, "JAWARA"],
+    [{ provider: "", kategori: "token_pln", sku: "PLN50" }, "PLN"]
+  ];
+  kasus.forEach(([produk, awalan]) => {
+    const kode = K.kodeTampil(produk);
+    assert(new RegExp("^" + awalan + "\\d{5}$").test(kode), produk.provider + " -> " + kode + " harus " + awalan + " + 5 digit");
+  });
+});
+cek("kode tampil: deterministik, SKU asli tidak berubah", () => {
+  const p = { provider: "ml", kategori: "game", sku: "pre32438630" };
+  assert.strictEqual(K.kodeTampil(p), K.kodeTampil({ provider: "ml", kategori: "game", sku: "pre32438630" }));
+  assert.strictEqual(K.kodeTampil(p), K.kodeTampil({ provider: "ml", kategori: "game", sku: "PRE32438630" }), "tidak peka huruf SKU");
+  assert.strictEqual(p.sku, "pre32438630", "SKU asli utuh untuk order server");
+  assert.notStrictEqual(K.kodeTampil(p), K.kodeTampil({ provider: "ml", kategori: "game", sku: "pre32438631" }));
+});
+cek("kode tampil daftar: tabrakan digeser sampai unik dalam satu daftar", () => {
+  // Cari dua SKU berbeda yang hash-nya bertabrakan pada awalan sama.
+  const terlihat = {};
+  let a = null, b = null;
+  for (let i = 0; i < 200000 && !b; i++) {
+    const sku = "TABRAK" + i;
+    const kode = K.kodeTampil({ provider: "ml", kategori: "game", sku });
+    if (terlihat[kode]) { a = terlihat[kode]; b = sku; } else terlihat[kode] = sku;
+  }
+  assert(b, "pasangan tabrakan harus ketemu untuk uji ini");
+  const daftar = [a, b].map((sku) => ({ provider: "ml", kategori: "game", sku }));
+  const kode = K.kodeTampilDaftar(daftar);
+  assert.notStrictEqual(kode[0], kode[1], "tidak boleh ada dua kode sama di satu daftar");
+  assert.strictEqual(kode[0], K.kodeTampil(daftar[0]), "produk pertama mempertahankan kode dasarnya");
+  // Daftar besar: semua unik.
+  const besar = Array.from({ length: 500 }, (_, i) => ({ provider: "ml", kategori: "game", sku: "MLSKU" + i }));
+  const kodeBesar = K.kodeTampilDaftar(besar);
+  assert.strictEqual(new Set(kodeBesar).size, 500, "500 produk ML semua berkode unik");
+  assert.deepStrictEqual(K.kodeTampilDaftar(besar), kodeBesar, "hasil daftar deterministik");
+});
+cek("pencarian menemukan produk lewat kode tampil", () => {
+  const nama = ["Mobile Legends 86 Diamond", "Mobile Legends 172 Diamond", "Free Fire 70 Diamond"];
+  const produk = [
+    { provider: "ml", kategori: "game", sku: "ML86" },
+    { provider: "ml", kategori: "game", sku: "ML172" },
+    { provider: "ff", kategori: "game", sku: "FF70" }
+  ];
+  const kode = K.kodeTampilDaftar(produk);
+  assert.deepStrictEqual(K.saringIndeksProduk(nama, "MLBB", "semua", kode), [0, 1]);
+  assert.deepStrictEqual(K.saringIndeksProduk(nama, kode[1], "semua", kode), [1]);
+  assert.deepStrictEqual(K.saringIndeksProduk(nama, kode[1].slice(4), "semua", kode), [1], "angka kodenya saja ketemu");
+  assert.deepStrictEqual(K.saringIndeksProduk(nama, "diamond", "semua", kode), [0, 1, 2], "cari nama tetap jalan");
+  // Tanpa daftar kode, perilaku lama utuh.
+  assert.deepStrictEqual(K.saringIndeksProduk(nama, "MLBB", "semua"), []);
+});
+cek("kartu pelanggan menampilkan Kode tampil, admin tetap SKU asli", () => {
+  assert(html.indexOf("Kode: ${esc(produk._kodeTampil") !== -1, "kartu produk harus menampilkan kode tampil");
+  assert(html.indexOf("SKU: ${esc(produk.sku)}") === -1, "SKU acak Digiflazz tidak boleh tampil ke pelanggan");
+  assert(html.indexOf("SKU (kode Digiflazz)") !== -1, "admin tetap melihat SKU asli");
 });
 
 console.log("\nSelesai: " + lolos + " kelompok uji lolos" + (process.exitCode ? " — ADA KEGAGALAN" : " semua."));

@@ -797,7 +797,7 @@
             <div id="alat-cari-produk" style="display:none;">
                 <div class="input-wrapper cari-wrapper">
                     <i class="fa-solid fa-magnifying-glass"></i>
-                    <input type="search" id="cari-produk" placeholder="Cari produk, mis. Cling / Liga 1 / 30 hari" autocomplete="off">
+                    <input type="search" id="cari-produk" placeholder="Cari produk atau kode, mis. Cling / Liga 1 / MLBB" autocomplete="off">
                 </div>
                 <div class="chip-kelompok" id="chip-kelompok" style="display:none;"></div>
                 <div class="hasil-cari" id="hasil-cari"></div>
@@ -1130,12 +1130,69 @@ function buatKelompokProduk(daftarNama) {
   hasil.sort(function (a, b) { return b.jumlah - a.jumlah || (a.label < b.label ? -1 : 1); });
   return hasil.slice(0, 20);
 }
+/* ---- Kode tampil produk (murni, diuji smoke.test.js) ----
+   Kode yang dilihat pelanggan: awalan rapi per layanan + 5 digit
+   deterministik dari hash SKU asli Digiflazz, mis. MLBB12345.
+   SKU asli TIDAK berubah dan tetap yang dipakai order ke server;
+   ini hanya label tampil. Produk sama selalu berkode sama di semua
+   sesi/perangkat karena hash-nya stabil (FNV-1a atas SKU). */
+const LP_AWALAN_KODE = {
+  ml: "MLBB", ff: "FF", pubgm: "PUBGM", magicchess: "MC", hok: "HOK",
+  dana: "DANA", ovo: "OVO", gopay: "GOPAY", shopeepay: "SPAY",
+  linkaja: "LINKAJA", isaku: "ISAKU", ewallet_bebas: "DANA",
+  kvision: "KVSN", nexmedia: "NEX", transvision: "TRANS", matrix: "MATRIX",
+  jawara: "JAWARA", tanaka: "TANAKA",
+  telkomsel: "TSEL", indosat: "ISAT", xl: "XL", axis: "AXIS", tri: "TRI",
+  "by.u": "BYU", byu: "BYU", smartfren: "SMART",
+  pln: "PLN", pln_pasca: "PLN", pdam: "PDAM", bpjs: "BPJS"
+};
+const LP_AWALAN_KODE_KATEGORI = { token_pln: "PLN", token_gas: "GAS" };
+function awalanKodeTampil(produk) {
+  const p = produk || {};
+  const provider = String(p.provider || "").toLowerCase();
+  if (LP_AWALAN_KODE[provider]) return LP_AWALAN_KODE[provider];
+  const kategori = String(p.kategori || "").toLowerCase();
+  if (LP_AWALAN_KODE_KATEGORI[kategori]) return LP_AWALAN_KODE_KATEGORI[kategori];
+  const bersih = (provider || kategori).replace(/[^a-z0-9]/g, "").toUpperCase().slice(0, 6);
+  return bersih || "LP";
+}
+function angkaKodeTampil(sku) {
+  const teks = String(sku == null ? "" : sku).toUpperCase();
+  let h = 0x811c9dc5;
+  for (let i = 0; i < teks.length; i++) {
+    h ^= teks.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return 10000 + (h % 90000);
+}
+function kodeTampil(produk) {
+  return awalanKodeTampil(produk) + angkaKodeTampil(produk && produk.sku);
+}
+// Kode tampil untuk satu daftar utuh: tabrakan dalam daftar yang sama
+// digeser +1 (memutar 99999 -> 10000) sampai unik, jadi tidak ada dua
+// produk berkode sama di layar yang sama. Urutan daftar menentukan
+// siapa yang bergeser, sehingga hasilnya tetap deterministik.
+function kodeTampilDaftar(daftarProduk) {
+  const terpakai = {};
+  return (daftarProduk || []).map(function (produk) {
+    const awalan = awalanKodeTampil(produk);
+    let angka = angkaKodeTampil(produk && produk.sku);
+    while (terpakai[awalan + angka]) angka = angka >= 99999 ? 10000 : angka + 1;
+    terpakai[awalan + angka] = true;
+    return awalan + angka;
+  });
+}
 // Indeks ASLI produk yang lolos saringan kelompok + pencarian. Indeks ini
 // yang masuk data-idx, jadi pilihProduk tidak pernah salah produk.
-function saringIndeksProduk(daftarNama, query, kelompokId) {
+function saringIndeksProduk(daftarNama, query, kelompokId, daftarKode) {
   const hasil = [];
   for (let i = 0; i < daftarNama.length; i++) {
-    if (produkMasukKelompok(daftarNama[i], kelompokId) && cocokPencarianProduk(daftarNama[i], query)) hasil.push(i);
+    if (!produkMasukKelompok(daftarNama[i], kelompokId)) continue;
+    // Pencarian cocok ke nama produk ATAU kode tampilnya, jadi mengetik
+    // "MLBB" atau angka kodenya menemukan produk yang dimaksud.
+    const cocok = cocokPencarianProduk(daftarNama[i], query) ||
+      (daftarKode && daftarKode[i] && cocokPencarianProduk(daftarKode[i], query));
+    if (cocok) hasil.push(i);
   }
   return hasil;
 }
@@ -1800,7 +1857,7 @@ function saringIndeksProduk(daftarNama, query, kelompokId) {
         const listProduk = window._produkSaatIni || [];
         const container = document.getElementById('global-nominal-container');
         const query = document.getElementById('cari-produk').value;
-        const indeks = saringIndeksProduk(listProduk.map(p => p.nama_produk), query, _kelompokAktif);
+        const indeks = saringIndeksProduk(listProduk.map(p => p.nama_produk), query, _kelompokAktif, listProduk.map(p => p._kodeTampil || kodeTampil(p)));
         const info = document.getElementById('hasil-cari');
         if (listProduk.length > 8) {
             info.innerText = (query.trim() || _kelompokAktif !== 'semua')
@@ -1813,7 +1870,7 @@ function saringIndeksProduk(daftarNama, query, kelompokId) {
         }
         container.innerHTML = indeks.map(idx => {
             const produk = listProduk[idx];
-            return `<div class="nominal-card" data-act="pilih-produk" data-idx="${idx}"><div class="nom-title">${esc(produk.nama_produk)}</div><div><div class="nom-price">${formatRupiah(produk.hargaJual)}</div><div class="nom-code">SKU: ${esc(produk.sku)}</div></div></div>`;
+            return `<div class="nominal-card" data-act="pilih-produk" data-idx="${idx}"><div class="nom-title">${esc(produk.nama_produk)}</div><div><div class="nom-price">${formatRupiah(produk.hargaJual)}</div><div class="nom-code">Kode: ${esc(produk._kodeTampil || kodeTampil(produk))}</div></div></div>`;
         }).join("");
     }
     function bersihkanFilterProduk() {
@@ -1855,6 +1912,11 @@ function saringIndeksProduk(daftarNama, query, kelompokId) {
               });
               if (listProduk.length === 0) { window._produkSaatIni = []; container.innerHTML = "<div class='keadaan-kosong' style='grid-column:1/3;'><i class='fa-solid fa-box-open'></i>Produk kosong di kategori ini.</div>"; return; }
               listProduk.sort((a, b) => a.hargaJual - b.hargaJual);
+              // Kode tampil dihitung sekali untuk daftar utuh (tabrakan
+              // digeser di sini) supaya kode produk tidak berubah-ubah
+              // saat daftar disaring pencarian/chip.
+              const kodeDaftar = kodeTampilDaftar(listProduk);
+              listProduk.forEach((p, i) => { p._kodeTampil = kodeDaftar[i]; });
               window._produkSaatIni = listProduk;
               _kelompokTersedia = buatKelompokProduk(listProduk.map(p => p.nama_produk));
               document.getElementById('alat-cari-produk').style.display = listProduk.length > 8 ? "block" : "none";
