@@ -261,6 +261,22 @@
         .nom-title { font-size: 13px; font-weight: 700; color: var(--text-dark); }
         .nom-price { font-size: 14px; font-weight: 700; color: var(--success); margin-top: 8px; }
         .nom-code { font-size: 9px; color: var(--text-muted); margin-top: 4px; text-transform: uppercase; }
+        .cari-wrapper { margin-bottom: 10px; }
+        .cari-wrapper input { padding-top: 12px; padding-bottom: 12px; font-size: 14px; }
+        .chip-kelompok { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+        .chip-kelompok::-webkit-scrollbar { display: none; }
+        .chip-kelompok button { flex: 0 0 auto; border: 1px solid var(--border-color); background: #fff; padding: 8px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 700; color: var(--primary); cursor: pointer; white-space: nowrap; }
+        .chip-kelompok button .jml { font-weight: 600; color: var(--text-muted); font-size: 11px; }
+        .chip-kelompok button.aktif { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .chip-kelompok button.aktif .jml { color: rgba(255,255,255,0.85); }
+        .hasil-cari { font-size: 11.5px; font-weight: 600; color: var(--text-muted); margin-bottom: 10px; min-height: 14px; }
+        .btn-bersihkan-filter { margin-top: 12px; border: 1px solid var(--primary); background: #fff; color: var(--primary); padding: 9px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+        .kartu-bebas { display: flex; align-items: center; gap: 12px; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; border-radius: 12px; padding: 15px; margin-bottom: 16px; cursor: pointer; }
+        .kartu-bebas:active { opacity: 0.92; }
+        .kartu-bebas .kb-ikon { font-size: 20px; }
+        .kartu-bebas .kb-judul { font-size: 14px; font-weight: 800; }
+        .kartu-bebas .kb-sub { font-size: 11.5px; opacity: 0.88; margin-top: 2px; line-height: 1.45; }
+        .kartu-bebas .kb-panah { margin-left: auto; opacity: 0.85; }
 
         /* DEPOSIT */
         .chip-nominal { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
@@ -519,13 +535,12 @@
             <div class="menu-item" onclick="bukaFormNominalDirect('perdana', 'inject', 'Inject Perdana')"><div class="icon-box"><img src="icon/icon-inject-perdana.png" onerror="this.onerror=null;this.src='https://via.placeholder.com/45'"></div><span>Inject Perdana</span></div>
         </div>
 
-        <div class="section-title"><i class="fa-solid fa-gamepad"></i> Top Up Game Terpopuler</div>
+        <div class="section-title"><i class="fa-solid fa-gamepad"></i> Top Up Game</div>
         <div class="menu-grid">
+            <div class="menu-item" onclick="bukaNavBertingkat('game')"><div class="icon-box"><img src="logo/logo-ml.png" onerror="this.onerror=null;this.src='https://via.placeholder.com/45'"></div><span>Semua Game</span></div>
             <div class="menu-item" onclick="bukaFormNominalDirect('game', 'ml', 'Mobile Legends')"><div class="icon-box"><img src="logo/logo-ml.png" onerror="this.onerror=null;this.src='https://via.placeholder.com/45'"></div><span>Mobile Legends</span></div>
             <div class="menu-item" onclick="bukaFormNominalDirect('game', 'ff', 'Free Fire')"><div class="icon-box"><img src="logo/logo-ff.png" onerror="this.onerror=null;this.src='https://via.placeholder.com/45'"></div><span>Free Fire</span></div>
             <div class="menu-item" onclick="bukaFormNominalDirect('game', 'pubgm', 'PUBG Mobile')"><div class="icon-box"><img src="logo/logo-pubgm.png" onerror="this.onerror=null;this.src='https://via.placeholder.com/45'"></div><span>PUBG Mobile</span></div>
-            <div class="menu-item" onclick="bukaFormNominalDirect('game', 'magicchess', 'Magic Chess')"><div class="icon-box"><img src="logo/logo-magicchess.png" onerror="this.onerror=null;this.src='https://via.placeholder.com/45'"></div><span>Magic Chess</span></div>
-            <div class="menu-item" onclick="bukaFormNominalDirect('game', 'hok', 'Honor of Kings')"><div class="icon-box"><img src="logo/logo-hok.png" onerror="this.onerror=null;this.src='https://via.placeholder.com/45'"></div><span>Honor of Kings</span></div>
         </div>
 
         <div class="section-title"><i class="fa-solid fa-file-invoice-dollar"></i> Tagihan Bulanan</div>
@@ -541,7 +556,6 @@
             <div class="menu-item" onclick="bukaFormNominalDirect('tagihan', 'internet', 'Internet Bulanan')"><div class="icon-box"><img src="logo/logo-internet-bulanan.png" onerror="this.onerror=null;this.src='https://via.placeholder.com/45'"></div><span>Internet Bulanan</span></div>
             <div class="menu-item" onclick="bukaFormNominalDirect('tagihan', 'pdam', 'PDAM Air')"><div class="icon-box"><img src="logo/logo-pdam.png" onerror="this.onerror=null;this.src='https://via.placeholder.com/45'"></div><span>PDAM</span></div>
             <div class="menu-item" onclick="bukaFormNominalDirect('tagihan', 'tv', 'TV Pascabayar')"><div class="icon-box"><img src="logo/logo-tv.png" onerror="this.onerror=null;this.src='https://via.placeholder.com/45'"></div><span>TV Pascabayar</span></div>
-            <div class="menu-item" onclick="bukaFormNominalDirect('tagihan', 'ewallet_bebas', 'DANA Bebas Nominal')"><div class="icon-box"><img src="logo/logo-dana.png" onerror="this.onerror=null;this.src='https://via.placeholder.com/45'"></div><span>DANA Bebas</span></div>
         </div>
 
         <div class="section-title"><i class="fa-solid fa-folder-plus"></i> Hiburan &amp; E-Money</div>
@@ -770,7 +784,24 @@
                 </div>
             </div>
 
+            <div id="kartu-dana-bebas" class="kartu-bebas" style="display:none;" data-act="dana-bebas">
+                <i class="fa-solid fa-money-bill-wave kb-ikon"></i>
+                <div>
+                    <div class="kb-judul">Bebas Nominal — isi nominal sendiri</div>
+                    <div class="kb-sub">Top up DANA berapa pun, tidak terikat pilihan nominal di bawah.</div>
+                </div>
+                <i class="fa-solid fa-chevron-right kb-panah"></i>
+            </div>
+
             <div style="font-size: 11px; font-weight: 700; color: var(--text-muted); display:block; margin-bottom: 10px;">DAFTAR PRODUK:</div>
+            <div id="alat-cari-produk" style="display:none;">
+                <div class="input-wrapper cari-wrapper">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="search" id="cari-produk" placeholder="Cari produk, mis. Cling / Liga 1 / 30 hari" autocomplete="off">
+                </div>
+                <div class="chip-kelompok" id="chip-kelompok" style="display:none;"></div>
+                <div class="hasil-cari" id="hasil-cari"></div>
+            </div>
             <div class="nominal-grid" id="global-nominal-container"></div>
         </div>
     </div>
@@ -991,6 +1022,122 @@ function validasiNomorTujuan(nomor, kategori, provider) {
   const bersih = mentah.replace(/\s+/g, "");
   if (bersih.length < 5) return { ok: false, pesan: "ID tujuan terlalu pendek (minimal 5 karakter).", nomor: bersih };
   return { ok: true, pesan: "", nomor: bersih };
+}
+/* ---- Pencarian & pengelompokan produk (murni, diuji smoke.test.js) ---- */
+function normalisasiTeksCari(s) {
+  return String(s == null ? "" : s).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+// Semua kata pencarian harus ada di nama produk (tidak peka huruf besar).
+// Kata juga dicocokkan ke nama tanpa spasi, jadi "liga 1" menemukan
+// "Liga1" dan "30 hari" menemukan "... 30 Hari".
+function cocokPencarianProduk(nama, query) {
+  const kata = normalisasiTeksCari(query).split(" ").filter(Boolean);
+  if (kata.length === 0) return true;
+  const teks = normalisasiTeksCari(nama);
+  const rapat = teks.replace(/ /g, "");
+  return kata.every(function (k) { return teks.indexOf(k) !== -1 || rapat.indexOf(k) !== -1; });
+}
+// Kamus kelompok yang dikenal: paket TV (K-Vision dll) dan game.
+// Di luar kamus ini, kelompok diturunkan dari token nama tersering.
+const LP_KELOMPOK_KAMUS = [
+  { id: "cling", label: "Cling", kata: ["cling"] },
+  { id: "joss", label: "Joss", kata: ["joss"] },
+  { id: "olahraga", label: "Olahraga", kata: ["olahraga"] },
+  { id: "liga-1", label: "Liga 1", kata: ["liga 1", "liga1"] },
+  { id: "bein", label: "BeIN", kata: ["bein"] },
+  { id: "spotv", label: "SPOTV", kata: ["spotv"] },
+  { id: "gila-bola", label: "Gila Bola", kata: ["gila bola"] },
+  { id: "juara", label: "Juara", kata: ["juara"] },
+  { id: "sultan", label: "Sultan", kata: ["sultan"] },
+  { id: "euro", label: "Euro", kata: ["euro"] },
+  { id: "visionku", label: "VisionKu", kata: ["visionku"] },
+  { id: "hanacaraka", label: "Hanacaraka", kata: ["hanacaraka"] },
+  { id: "indovision", label: "Indovision", kata: ["indovision"] },
+  { id: "film", label: "Film", kata: ["film"] },
+  { id: "mvp", label: "MVP", kata: ["mvp"] },
+  { id: "timnas", label: "Timnas", kata: ["timnas"] },
+  { id: "oriental", label: "Oriental", kata: ["oriental"] },
+  { id: "berita", label: "Berita", kata: ["berita"] },
+  { id: "xstream", label: "Xstream", kata: ["xstream"] },
+  { id: "diamond", label: "Diamond", kata: ["diamond"] },
+  { id: "platinum", label: "Platinum", kata: ["platinum"] },
+  { id: "gold", label: "Gold", kata: ["gold"] },
+  { id: "silver", label: "Silver", kata: ["silver"] },
+  { id: "hbo", label: "HBO", kata: ["hbo"] },
+  { id: "weekly", label: "Weekly / Mingguan", kata: ["weekly", "mingguan"] },
+  { id: "membership", label: "Membership", kata: ["membership"] },
+  { id: "starlight", label: "Starlight", kata: ["starlight"] },
+  { id: "twilight", label: "Twilight", kata: ["twilight"] }
+];
+const LP_TOKEN_ABAI = { paket: 1, hari: 1, bulan: 1, tahun: 1, dan: 1, untuk: 1, dengan: 1, plus: 1, super: 1, refresh: 1, cek: 1, vision: 1, gol: 1, hd: 1, channel: 1, the: 1, reguler: 1, regular: 1, kuota: 1, data: 1, promo: 1, baru: 1, all: 1, operator: 1 };
+// Produk saldo/nominal polos, mis. "K-VISION 5.000" atau "DANA 50.000":
+// ada angka dan paling banyak dua kata huruf, tanpa kata paket/durasi.
+function produkSaldoNominal(nama) {
+  const t = normalisasiTeksCari(nama);
+  if (/\b(paket|hari|bulan|tahun|gb|diamond|pass|membership)\b/.test(t)) return false;
+  const kata = t.split(" ").filter(function (x) { return /[a-z]/.test(x); });
+  return /\d/.test(t) && kata.length <= 2;
+}
+function produkMasukKelompok(nama, kelompokId) {
+  if (!kelompokId || kelompokId === "semua") return true;
+  if (kelompokId === "saldo") return produkSaldoNominal(nama);
+  for (let i = 0; i < LP_KELOMPOK_KAMUS.length; i++) {
+    const g = LP_KELOMPOK_KAMUS[i];
+    if (g.id === kelompokId) return g.kata.some(function (k) { return cocokPencarianProduk(nama, k); });
+  }
+  if (kelompokId.indexOf("token:") === 0) {
+    return normalisasiTeksCari(nama).split(" ").indexOf(kelompokId.slice(6)) !== -1;
+  }
+  return true;
+}
+// Kelompok cepat untuk daftar besar: kamus dulu, token tersering sebagai
+// pelengkap. Urut dari anggota terbanyak; kelompok yang menelan hampir
+// seluruh daftar tidak berguna, jadi dibuang.
+function buatKelompokProduk(daftarNama) {
+  const total = daftarNama.length;
+  if (total <= 8) return [];
+  const batas = total * 0.9;
+  const hasil = [];
+  const jmlSaldo = daftarNama.filter(produkSaldoNominal).length;
+  if (jmlSaldo >= 2 && jmlSaldo < batas) hasil.push({ id: "saldo", label: "Saldo / Nominal", jumlah: jmlSaldo });
+  LP_KELOMPOK_KAMUS.forEach(function (g) {
+    const jml = daftarNama.filter(function (n) { return produkMasukKelompok(n, g.id); }).length;
+    // Kelompok kamus beranggota satu (Joss, Sultan) tetap ditampilkan pada
+    // daftar besar — justru itu yang dicari pengguna di tengah tumpukan.
+    if (jml >= 1 && jml < batas && (jml >= 2 || total > 40)) hasil.push({ id: g.id, label: g.label, jumlah: jml });
+  });
+  if (hasil.length < 8) {
+    const frek = {};
+    daftarNama.forEach(function (n) {
+      const unik = {};
+      normalisasiTeksCari(n).split(" ").forEach(function (tok) {
+        if (/^[a-z]{3,}$/.test(tok) && !LP_TOKEN_ABAI[tok]) unik[tok] = true;
+      });
+      Object.keys(unik).forEach(function (tok) { frek[tok] = (frek[tok] || 0) + 1; });
+    });
+    const labelAda = hasil.map(function (g) { return normalisasiTeksCari(g.label).replace(/ /g, ""); });
+    Object.keys(frek)
+      .filter(function (tok) { return frek[tok] >= 3 && frek[tok] <= total * 0.6; })
+      .sort(function (a, b) { return frek[b] - frek[a] || (a < b ? -1 : 1); })
+      .forEach(function (tok) {
+        if (hasil.length >= 12) return;
+        const tumpang = labelAda.some(function (l) { return l.indexOf(tok) !== -1 || tok.indexOf(l) !== -1; });
+        if (tumpang) return;
+        labelAda.push(tok);
+        hasil.push({ id: "token:" + tok, label: tok.length <= 4 ? tok.toUpperCase() : tok.charAt(0).toUpperCase() + tok.slice(1), jumlah: frek[tok] });
+      });
+  }
+  hasil.sort(function (a, b) { return b.jumlah - a.jumlah || (a.label < b.label ? -1 : 1); });
+  return hasil.slice(0, 20);
+}
+// Indeks ASLI produk yang lolos saringan kelompok + pencarian. Indeks ini
+// yang masuk data-idx, jadi pilihProduk tidak pernah salah produk.
+function saringIndeksProduk(daftarNama, query, kelompokId) {
+  const hasil = [];
+  for (let i = 0; i < daftarNama.length; i++) {
+    if (produkMasukKelompok(daftarNama[i], kelompokId) && cocokPencarianProduk(daftarNama[i], query)) hasil.push(i);
+  }
+  return hasil;
 }
 /* LP_PURE_END */
 </script>
@@ -1516,6 +1663,14 @@ function validasiNomorTujuan(nomor, kategori, provider) {
             { id: 'linkaja', name: 'LinkAja', desc: 'Saldo LinkAja', img: 'logo/logo-linkaja.png' },
             { id: 'isaku', name: 'i.saku', desc: 'Top Up i.saku', img: 'icon/icon-ewallet.png' }
         ]},
+        'game': { title: 'Pilih Game', items: [
+            { id: 'ml', name: 'Mobile Legends', desc: 'Diamond & Membership', img: 'logo/logo-ml.png' },
+            { id: 'ff', name: 'Free Fire', desc: 'Diamond Free Fire', img: 'logo/logo-ff.png' },
+            { id: 'pubgm', name: 'PUBG Mobile', desc: 'UC PUBG Mobile', img: 'logo/logo-pubgm.png' },
+            { id: 'magicchess', name: 'Magic Chess', desc: 'Diamond Magic Chess', img: 'logo/logo-magicchess.png' },
+            { id: 'hok', name: 'Honor of Kings', desc: 'Token Honor of Kings', img: 'logo/logo-hok.png' },
+            { id: 'efootball', name: 'eFootball', desc: 'Koin eFootball', img: 'logo/logo-efootball.png' }
+        ]},
         'tv_berbayar': { title: 'Pilih Operator TV', items: [
             { id: 'kvision', name: 'K-Vision TV', desc: 'Paket K-Vision', img: 'logo/logo-kvision.png' },
             { id: 'nexmedia', name: 'Nex Parabola', desc: 'Voucher Nex', img: 'logo/logo-nexmedia.png' },
@@ -1529,6 +1684,7 @@ function validasiNomorTujuan(nomor, kategori, provider) {
     let currentSelectedCategory = "";
     let currentSelectedProvider = "";
     let subTypeSelection = "reguler";
+    let _dariDanaBebas = false;
 
     function bukaNavBertingkat(kategoriKey) {
         currentSelectedCategory = kategoriKey;
@@ -1550,6 +1706,7 @@ function validasiNomorTujuan(nomor, kategori, provider) {
         });
     }
     function bukaFormAkhir(providerId, providerName) {
+        _dariDanaBebas = false;
         currentSelectedProvider = providerId;
         subTypeSelection = "reguler";
         document.querySelectorAll('.radio-tile').forEach(r => r.classList.remove('selected'));
@@ -1562,6 +1719,7 @@ function validasiNomorTujuan(nomor, kategori, provider) {
         muatDaftarNominalFirestore(currentSelectedCategory, providerId);
     }
     function bukaFormNominalDirect(kategori, provider, title) {
+        _dariDanaBebas = false;
         currentSelectedCategory = kategori;
         currentSelectedProvider = provider;
         subTypeSelection = "reguler";
@@ -1584,11 +1742,34 @@ function validasiNomorTujuan(nomor, kategori, provider) {
     }
     function kembaliKeDua() { navigasiTab('home'); }
     function kembaliKeSub() {
+        // Dari DANA Bebas Nominal, kembali ke halaman DANA (bukan beranda):
+        // bebas nominal adalah bagian dari fitur DANA, bukan menu terpisah.
+        if (_dariDanaBebas && currentSelectedProvider === 'ewallet_bebas') {
+            _dariDanaBebas = false;
+            const nomor = document.getElementById('global-input-tujuan').value;
+            currentSelectedCategory = 'ewallet';
+            bukaFormAkhir('dana', 'DANA');
+            document.getElementById('global-input-tujuan').value = nomor;
+            return;
+        }
         if (DATA_ROUTING[currentSelectedCategory]) {
-            tampilkanHalaman('page-sub-kategori');
+            // Render ulang daftar pilihan (judul + isi) — penting bila form
+            // dibuka lewat jalan pintas beranda, bukan lewat halaman pilihan.
+            bukaNavBertingkat(currentSelectedCategory);
         } else {
             navigasiTab('home');
         }
+    }
+    function bukaDanaBebas() {
+        const nomor = document.getElementById('global-input-tujuan').value;
+        _dariDanaBebas = true;
+        currentSelectedCategory = 'tagihan';
+        currentSelectedProvider = 'ewallet_bebas';
+        document.getElementById('form-nominal-title').innerText = 'DANA Bebas Nominal';
+        document.getElementById('wrapper-radio-opsi').style.display = "none";
+        muatDaftarNominalFirestore('tagihan', 'ewallet_bebas');
+        // Nomor tujuan yang sudah diketik di halaman DANA tetap terbawa.
+        document.getElementById('global-input-tujuan').value = nomor;
     }
 
     /* Petunjuk operator otomatis saat mengetik nomor */
@@ -1599,13 +1780,65 @@ function validasiNomorTujuan(nomor, kategori, provider) {
         el.innerText = op ? ("Operator terdeteksi: " + op.nama) : "";
     });
 
+    /* ---- Saringan daftar produk: pencarian + chip kelompok ----
+       window._produkSaatIni SELALU daftar penuh; yang disaring hanya
+       indeks tampilnya, dan data-idx memakai indeks asli daftar penuh. */
+    let _kelompokAktif = "semua";
+    let _kelompokTersedia = [];
+    function gambarChipKelompok() {
+        const wadah = document.getElementById('chip-kelompok');
+        if (_kelompokTersedia.length < 2) { wadah.style.display = "none"; wadah.innerHTML = ""; return; }
+        wadah.style.display = "flex";
+        const total = (window._produkSaatIni || []).length;
+        let html = `<button type="button" data-act="chip-kelompok" data-kelompok="semua" class="${_kelompokAktif === 'semua' ? 'aktif' : ''}">Semua <span class="jml">${total}</span></button>`;
+        _kelompokTersedia.forEach(g => {
+            html += `<button type="button" data-act="chip-kelompok" data-kelompok="${esc(g.id)}" class="${_kelompokAktif === g.id ? 'aktif' : ''}">${esc(g.label)} <span class="jml">${g.jumlah}</span></button>`;
+        });
+        wadah.innerHTML = html;
+    }
+    function gambarDaftarProduk() {
+        const listProduk = window._produkSaatIni || [];
+        const container = document.getElementById('global-nominal-container');
+        const query = document.getElementById('cari-produk').value;
+        const indeks = saringIndeksProduk(listProduk.map(p => p.nama_produk), query, _kelompokAktif);
+        const info = document.getElementById('hasil-cari');
+        if (listProduk.length > 8) {
+            info.innerText = (query.trim() || _kelompokAktif !== 'semua')
+                ? `Menampilkan ${indeks.length} dari ${listProduk.length} produk`
+                : `${listProduk.length} produk — cari atau pilih kelompok di atas biar cepat ketemu.`;
+        } else info.innerText = "";
+        if (indeks.length === 0) {
+            container.innerHTML = `<div class='keadaan-kosong' style='grid-column:1/3;'><i class='fa-solid fa-magnifying-glass'></i>Tidak ada produk cocok dengan &ldquo;${esc(query.trim())}&rdquo;${_kelompokAktif !== 'semua' ? ' di kelompok ini' : ''}.<br><button type="button" class="btn-bersihkan-filter" data-act="bersihkan-filter">Bersihkan pencarian</button></div>`;
+            return;
+        }
+        container.innerHTML = indeks.map(idx => {
+            const produk = listProduk[idx];
+            return `<div class="nominal-card" data-act="pilih-produk" data-idx="${idx}"><div class="nom-title">${esc(produk.nama_produk)}</div><div><div class="nom-price">${formatRupiah(produk.hargaJual)}</div><div class="nom-code">SKU: ${esc(produk.sku)}</div></div></div>`;
+        }).join("");
+    }
+    function bersihkanFilterProduk() {
+        document.getElementById('cari-produk').value = "";
+        _kelompokAktif = "semua";
+        gambarChipKelompok();
+        gambarDaftarProduk();
+    }
+    document.getElementById('cari-produk').addEventListener('input', gambarDaftarProduk);
+
     function muatDaftarNominalFirestore(kategori, provider) {
         let container = document.getElementById('global-nominal-container');
+        // Kartu bebas nominal hanya di halaman DANA; di halaman bebasnya
+        // sendiri kartu disembunyikan (sudah berada di alur itu).
+        document.getElementById('kartu-dana-bebas').style.display =
+            (kategori === 'ewallet' && provider === 'dana') ? "flex" : "none";
+        _kelompokAktif = "semua";
+        _kelompokTersedia = [];
+        document.getElementById('cari-produk').value = "";
+        document.getElementById('alat-cari-produk').style.display = "none";
         container.innerHTML = "<div style='grid-column:1/3; text-align:center; padding:20px;'><i class='fa-solid fa-spinner fa-spin'></i> Mencari produk...</div>";
         db.collection("products").where("provider", "==", provider).get()
           .then((querySnapshot) => {
               container.innerHTML = "";
-              if (querySnapshot.empty) { container.innerHTML = "<div class='keadaan-kosong' style='grid-column:1/3;'><i class='fa-solid fa-box-open'></i>Produk belum tersedia untuk pilihan ini.</div>"; return; }
+              if (querySnapshot.empty) { window._produkSaatIni = []; container.innerHTML = "<div class='keadaan-kosong' style='grid-column:1/3;'><i class='fa-solid fa-box-open'></i>Produk belum tersedia untuk pilihan ini.</div>"; return; }
               let listProduk = [];
               const skuTerlihat = {};
               querySnapshot.forEach(doc => {
@@ -1620,14 +1853,15 @@ function validasiNomorTujuan(nomor, kategori, provider) {
                   pData.hargaJual = hitungHargaJual(pData.harga, LP.appConfig.markup, pData.kategori);
                   listProduk.push(pData);
               });
-              if (listProduk.length === 0) { container.innerHTML = "<div class='keadaan-kosong' style='grid-column:1/3;'><i class='fa-solid fa-box-open'></i>Produk kosong di kategori ini.</div>"; return; }
+              if (listProduk.length === 0) { window._produkSaatIni = []; container.innerHTML = "<div class='keadaan-kosong' style='grid-column:1/3;'><i class='fa-solid fa-box-open'></i>Produk kosong di kategori ini.</div>"; return; }
               listProduk.sort((a, b) => a.hargaJual - b.hargaJual);
               window._produkSaatIni = listProduk;
-              listProduk.forEach((produk, idx) => {
-                  container.innerHTML += `<div class="nominal-card" data-act="pilih-produk" data-idx="${idx}"><div class="nom-title">${esc(produk.nama_produk)}</div><div><div class="nom-price">${formatRupiah(produk.hargaJual)}</div><div class="nom-code">SKU: ${esc(produk.sku)}</div></div></div>`;
-              });
+              _kelompokTersedia = buatKelompokProduk(listProduk.map(p => p.nama_produk));
+              document.getElementById('alat-cari-produk').style.display = listProduk.length > 8 ? "block" : "none";
+              gambarChipKelompok();
+              gambarDaftarProduk();
           })
-          .catch(() => { container.innerHTML = "<div class='keadaan-kosong' style='grid-column:1/3;'><i class='fa-solid fa-triangle-exclamation'></i>Gagal memuat database. Periksa koneksimu lalu coba lagi.</div>"; });
+          .catch(() => { window._produkSaatIni = []; container.innerHTML = "<div class='keadaan-kosong' style='grid-column:1/3;'><i class='fa-solid fa-triangle-exclamation'></i>Gagal memuat database. Periksa koneksimu lalu coba lagi.</div>"; });
     }
 
     // ==========================================
@@ -2305,6 +2539,9 @@ function validasiNomorTujuan(nomor, kategori, provider) {
         else if (act === 'admin-produk') { formProduk(el.getAttribute('data-doc')); }
         else if (act === 'admin-user') { infoPenggunaAdmin(el.getAttribute('data-uid')); }
         else if (act === 'pilih-produk') { pilihProduk(Number(el.getAttribute('data-idx'))); }
+        else if (act === 'chip-kelompok') { _kelompokAktif = el.getAttribute('data-kelompok') || 'semua'; gambarChipKelompok(); gambarDaftarProduk(); }
+        else if (act === 'bersihkan-filter') { bersihkanFilterProduk(); }
+        else if (act === 'dana-bebas') { bukaDanaBebas(); }
         else if (act === 'sub-opsi') { bukaFormAkhir(el.getAttribute('data-provider'), el.getAttribute('data-nama')); }
     });
 

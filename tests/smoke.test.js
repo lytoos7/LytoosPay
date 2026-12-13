@@ -23,7 +23,7 @@ const awal = html.indexOf("/* LP_PURE_START");
 const akhir = html.indexOf("/* LP_PURE_END */");
 assert(awal !== -1 && akhir !== -1, "Penanda LP_PURE tidak ditemukan di index.html");
 const kodeKlien = html.slice(awal, akhir);
-const K = new Function(kodeKlien + "\nreturn { formatRupiah, hitungHargaJual, normalisasiNomor, deteksiOperator, validasiNomorTujuan };")();
+const K = new Function(kodeKlien + "\nreturn { formatRupiah, hitungHargaJual, normalisasiNomor, deteksiOperator, validasiNomorTujuan, cocokPencarianProduk, produkSaldoNominal, produkMasukKelompok, buatKelompokProduk, saringIndeksProduk };")();
 
 console.log("== lib-murni (server) ==");
 cek("formatRupiah dasar", () => {
@@ -333,6 +333,91 @@ cek("klien: validasi ewallet & voucher sama dengan server", () => {
   [["081234567890", "ewallet"], ["+6281234567890", "ewallet"], ["MAXDRV-8899", "ewallet"], ["VCHR-2026-OK", "voucher"], ["ab", "voucher"], ["kode spasi panjang", "voucher"]].forEach(([n, k]) => {
     assert.deepStrictEqual(K.validasiNomorTujuan(n, k), M.validasiNomorTujuan(n, k), n + "/" + k);
   });
+});
+
+console.log("== Pencarian & chip kelompok produk (klien) ==");
+// Contoh nyata K-Vision (108 produk menumpuk): Cling/Joss/Olahraga/Liga 1/
+// BeIN/Sultan/Euro/VisionKu + saldo nominal polos "K-VISION 5.000".
+const namaKVision = [
+  "K-Vision & GOL Paket CLING (CL01) 30 Hari",
+  "K-Vision & GOL Paket CLING Super 1 Bulan",
+  "K-Vision & GOL Paket CLING 6 Bulan + Liga1 1 Bulan",
+  "K-Vision & GOL Paket JOSS (180 Hari)",
+  "K-VISION & GOL PAKET OLAHRAGA (G01) 30 Hari",
+  "K-Vision & GOL Paket Olahraga + Liga 1 (GLIGA1) 30 Hari",
+  "K-VISION & GOL Paket Liga 1 (LIGA1) 30 Hari",
+  "K-VISION & GOL PAKET BEIN + LIGA 1 1 Bulan",
+  "K-VISION & GOL Paket Sultan 30 Hari",
+  "K-Vision & GOL Paket Euro",
+  "VisionKu Basic 30 Hari",
+  "Visionku Gaspol Paket EURO",
+  "K-VISION 5.000",
+  "K-VISION 10.000",
+  "K-VISION 50.000"
+];
+cek("pencarian: semua kata harus cocok, tidak peka huruf", () => {
+  assert.strictEqual(K.cocokPencarianProduk("K-Vision & GOL Paket CLING (CL01) 30 Hari", "cling"), true);
+  assert.strictEqual(K.cocokPencarianProduk("K-Vision & GOL Paket CLING (CL01) 30 Hari", "CLING 30"), true);
+  assert.strictEqual(K.cocokPencarianProduk("K-Vision & GOL Paket CLING (CL01) 30 Hari", "cling 90"), false);
+  assert.strictEqual(K.cocokPencarianProduk("Apa Pun", ""), true);
+  // "liga 1" menemukan ejaan rapat "Liga1" juga.
+  assert.strictEqual(K.cocokPencarianProduk("Paket CLING 6 Bulan + Liga1 1 Bulan", "liga 1"), true);
+});
+cek("kelompok K-Vision: Cling/Joss/Olahraga/Liga 1/BeIN/Sultan/Euro/VisionKu/Saldo muncul", () => {
+  // Daftar diperbesar melewati 40 agar kelompok beranggota satu tetap tampil.
+  const besar = namaKVision.concat(Array.from({ length: 30 }, (_, i) => "K-VISION " + (1000 * (i + 1))));
+  const kelompok = K.buatKelompokProduk(besar);
+  const label = kelompok.map((g) => g.label);
+  ["Cling", "Joss", "Olahraga", "Liga 1", "BeIN", "Sultan", "Euro", "VisionKu", "Saldo / Nominal"].forEach((l) =>
+    assert(label.indexOf(l) !== -1, "kelompok " + l + " harus ada, dapat: " + label.join(", ")));
+  // Urut dari anggota terbanyak.
+  for (let i = 1; i < kelompok.length; i++) assert(kelompok[i - 1].jumlah >= kelompok[i].jumlah);
+  assert.strictEqual(kelompok[0].label, "Saldo / Nominal");
+});
+cek("saldo nominal polos dikenali, paket tidak", () => {
+  assert.strictEqual(K.produkSaldoNominal("K-VISION 5.000"), true);
+  assert.strictEqual(K.produkSaldoNominal("DANA 50.000"), true);
+  assert.strictEqual(K.produkSaldoNominal("K-Vision & GOL Paket CLING (CL01) 30 Hari"), false);
+  assert.strictEqual(K.produkSaldoNominal("Mobile Legends 86 Diamond"), false);
+});
+cek("saring: indeks ASLI dipertahankan (pilihProduk tidak salah produk)", () => {
+  // Cari "cling": indeks 0,1,2 — bukan 0,1,2 hasil urut ulang yang kebetulan sama;
+  // buktikan dengan saringan yang hasilnya bukan awalan daftar.
+  assert.deepStrictEqual(K.saringIndeksProduk(namaKVision, "cling", "semua"), [0, 1, 2]);
+  assert.deepStrictEqual(K.saringIndeksProduk(namaKVision, "", "liga-1"), [2, 5, 6, 7]);
+  assert.deepStrictEqual(K.saringIndeksProduk(namaKVision, "", "saldo"), [12, 13, 14]);
+  // Chip + pencarian digabung: di kelompok Liga 1, cari "bein" -> hanya indeks 7.
+  assert.deepStrictEqual(K.saringIndeksProduk(namaKVision, "bein", "liga-1"), [7]);
+  assert.deepStrictEqual(K.saringIndeksProduk(namaKVision, "tidakada", "semua"), []);
+  // Setiap indeks hasil saringan menunjuk nama yang memang cocok.
+  K.saringIndeksProduk(namaKVision, "30 hari", "semua").forEach((i) =>
+    assert(K.cocokPencarianProduk(namaKVision[i], "30 hari")));
+});
+cek("daftar kecil tidak diberi chip; token tersering jadi kelompok pelengkap", () => {
+  assert.deepStrictEqual(K.buatKelompokProduk(namaKVision.slice(0, 8)), []);
+  const pdam = Array.from({ length: 15 }, (_, i) => "PDAM Kota Contoh" + i)
+    .concat(Array.from({ length: 10 }, (_, i) => "PDAM Kab Contoh" + i))
+    .concat(Array.from({ length: 5 }, (_, i) => "PDAM Tirta Contoh" + i));
+  const label = K.buatKelompokProduk(pdam).map((g) => g.label);
+  assert(label.indexOf("KOTA") !== -1 && label.indexOf("KAB") !== -1, "chip KOTA/KAB harus ada: " + label.join(", "));
+  assert(label.indexOf("PDAM") === -1, "token di semua produk tidak boleh jadi chip");
+});
+cek("beranda: tidak ada menu DANA Bebas terpisah, kartu bebas ada di halaman DANA", () => {
+  assert(html.indexOf("<span>DANA Bebas</span>") === -1, "menu DANA Bebas terpisah harus hilang dari beranda");
+  assert(html.indexOf('id="kartu-dana-bebas"') !== -1, "kartu bebas nominal harus ada");
+  assert(html.indexOf("Bebas Nominal — isi nominal sendiri") !== -1);
+  assert(html.indexOf("function bukaDanaBebas()") !== -1);
+});
+
+cek("halaman Game: 6 game pilihan Charly, beranda satu menu Semua Game + jalan pintas", () => {
+  assert(html.indexOf("bukaNavBertingkat('game')") !== -1, "menu Semua Game harus membuka halaman Game");
+  assert(html.indexOf("'game': { title: 'Pilih Game'") !== -1, "DATA_ROUTING game harus ada");
+  ["ml", "ff", "pubgm", "magicchess", "hok", "efootball"].forEach((id) =>
+    assert(html.indexOf("{ id: '" + id + "'") !== -1, "game " + id + " harus ada di halaman Game"));
+  ["Mobile Legends", "Free Fire", "PUBG Mobile", "Magic Chess", "Honor of Kings", "eFootball"].forEach((n) =>
+    assert(html.indexOf("name: '" + n + "'") !== -1, n + " harus tampil di halaman Game"));
+  // Kembali dari form game me-render ulang halaman pilihan (bukan basi).
+  assert(html.indexOf("bukaNavBertingkat(currentSelectedCategory)") !== -1);
 });
 
 console.log("\nSelesai: " + lolos + " kelompok uji lolos" + (process.exitCode ? " — ADA KEGAGALAN" : " semua."));
