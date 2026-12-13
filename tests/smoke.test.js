@@ -23,7 +23,7 @@ const awal = html.indexOf("/* LP_PURE_START");
 const akhir = html.indexOf("/* LP_PURE_END */");
 assert(awal !== -1 && akhir !== -1, "Penanda LP_PURE tidak ditemukan di index.html");
 const kodeKlien = html.slice(awal, akhir);
-const K = new Function(kodeKlien + "\nreturn { formatRupiah, hitungHargaJual, normalisasiNomor, deteksiOperator, validasiNomorTujuan, cocokPencarianProduk, produkSaldoNominal, produkMasukKelompok, buatKelompokProduk, saringIndeksProduk, kodeTampil, kodeTampilDaftar };")();
+const K = new Function(kodeKlien + "\nreturn { formatRupiah, hitungHargaJual, normalisasiNomor, deteksiOperator, validasiNomorTujuan, cocokPencarianProduk, cocokFrasaKamus, produkSaldoNominal, produkMasukKelompok, buatKelompokProduk, saringIndeksProduk, kodeTampil, kodeTampilDaftar };")();
 
 console.log("== lib-murni (server) ==");
 cek("formatRupiah dasar", () => {
@@ -380,6 +380,28 @@ cek("saldo nominal polos dikenali, paket tidak", () => {
   assert.strictEqual(K.produkSaldoNominal("K-Vision & GOL Paket CLING (CL01) 30 Hari"), false);
   assert.strictEqual(K.produkSaldoNominal("Mobile Legends 86 Diamond"), false);
 });
+cek("kamus kelompok: frasa utuh batas kata, bukan potongan lintas kata", () => {
+  // Positif palsu yang ditemukan audit eksternal:
+  assert.strictEqual(K.produkMasukKelompok("K-Vision & GOL Decoder", "gold"), false, "GOL+Decoder bukan Gold");
+  assert.strictEqual(K.produkMasukKelompok("K-Vision Refresh Box", "hbo"), false, "RefresH+BOx bukan HBO");
+  assert.strictEqual(K.produkMasukKelompok("Paket Liga Eropa 1 Bulan", "liga-1"), false, "liga dan 1 terpisah bukan Liga 1");
+  // Yang benar tetap masuk, termasuk ejaan rapat satu token:
+  assert.strictEqual(K.produkMasukKelompok("Mobile Legends Gold Member", "gold"), true);
+  assert.strictEqual(K.produkMasukKelompok("Paket HBO Asia 30 Hari", "hbo"), true);
+  assert.strictEqual(K.produkMasukKelompok("Paket Liga 1 (LIGA1) 30 Hari", "liga-1"), true);
+  assert.strictEqual(K.produkMasukKelompok("Paket CLING + Liga1 1 Bulan", "liga-1"), true, "ejaan rapat Liga1");
+  assert.strictEqual(K.produkMasukKelompok("Paket Gila Bola 30 Hari", "gila-bola"), true);
+  assert.strictEqual(K.produkMasukKelompok("Paket GilaBola 30 Hari", "gila-bola"), true, "ejaan rapat GilaBola");
+  assert.strictEqual(K.cocokFrasaKamus("Apa Pun", ""), false);
+});
+cek("saldo nominal: satuan menempel angka bukan saldo polos", () => {
+  assert.strictEqual(K.produkSaldoNominal("Axis 10GB"), false);
+  assert.strictEqual(K.produkSaldoNominal("Telkomsel 30hari"), false);
+  assert.strictEqual(K.produkSaldoNominal("XL 100menit"), false);
+  assert.strictEqual(K.produkSaldoNominal("Indosat 5 GB"), false);
+  assert.strictEqual(K.produkSaldoNominal("K-VISION 5.000"), true, "nominal polos tetap saldo");
+  assert.strictEqual(K.produkSaldoNominal("DANA 50.000"), true);
+});
 cek("saring: indeks ASLI dipertahankan (pilihProduk tidak salah produk)", () => {
   // Cari "cling": indeks 0,1,2 — bukan 0,1,2 hasil urut ulang yang kebetulan sama;
   // buktikan dengan saringan yang hasilnya bukan awalan daftar.
@@ -409,7 +431,7 @@ cek("beranda: tidak ada menu DANA Bebas terpisah, kartu bebas ada di halaman DAN
   assert(html.indexOf("function bukaDanaBebas()") !== -1);
 });
 
-cek("halaman Game: 6 game pilihan Charly, beranda satu menu Semua Game + jalan pintas", () => {
+cek("halaman Game: 6 game pilihan, beranda satu menu Semua Game + jalan pintas", () => {
   assert(html.indexOf("bukaNavBertingkat('game')") !== -1, "menu Semua Game harus membuka halaman Game");
   assert(html.indexOf("'game': { title: 'Pilih Game'") !== -1, "DATA_ROUTING game harus ada");
   ["ml", "ff", "pubgm", "magicchess", "hok", "efootball"].forEach((id) =>
@@ -504,6 +526,34 @@ cek("kartu pelanggan menampilkan Kode tampil, admin tetap SKU asli", () => {
   assert(html.indexOf("Kode: ${esc(produk._kodeTampil") !== -1, "kartu produk harus menampilkan kode tampil");
   assert(html.indexOf("SKU: ${esc(produk.sku)}") === -1, "SKU acak Digiflazz tidak boleh tampil ke pelanggan");
   assert(html.indexOf("SKU (kode Digiflazz)") !== -1, "admin tetap melihat SKU asli");
+});
+
+cek("esc(): semua karakter HTML berbahaya ter-escape", () => {
+  const awalEsc = html.indexOf("function esc(s)");
+  assert(awalEsc !== -1, "fungsi esc harus ada");
+  const esc = new Function(html.slice(awalEsc, html.indexOf("\n", awalEsc)) + "\nreturn esc;")();
+  assert.strictEqual(esc('<script>alert("x")</script>'), "&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;");
+  assert.strictEqual(esc("a & b 'c'"), "a &amp; b &#39;c&#39;");
+  assert.strictEqual(esc(null), "");
+  assert.strictEqual(esc(undefined), "");
+  assert.strictEqual(esc(123), "123");
+});
+cek("muat daftar: token urut permintaan, hasil lama diabaikan", () => {
+  assert(html.indexOf("const token = ++_tokenMuatProduk;") !== -1);
+  assert(html.split("if (token !== _tokenMuatProduk) return;").length - 1 >= 2, "penjaga token di then dan catch");
+});
+cek("DANA Bebas lewat jalur inisialisasi bersama, nomor + flag dipulihkan", () => {
+  const awalFn = html.indexOf("function bukaDanaBebas()");
+  const badan = html.slice(awalFn, html.indexOf("\n    }", awalFn));
+  assert(badan.indexOf("bukaFormNominalDirect('tagihan', 'ewallet_bebas', 'DANA Bebas Nominal')") !== -1);
+  assert(badan.indexOf("_dariDanaBebas = true;") > badan.indexOf("bukaFormNominalDirect"), "flag dipasang sesudah jalur bersama");
+  assert(badan.indexOf("muatDaftarNominalFirestore") === -1, "tidak ada inisialisasi duplikat");
+});
+cek("Semua Game ikon generik, placeholder pencarian netral/dinamis", () => {
+  const menu = html.slice(html.indexOf("bukaNavBertingkat('game')"), html.indexOf("<span>Semua Game</span>"));
+  assert(menu.indexOf("fa-gamepad") !== -1 && menu.indexOf("logo-ml") === -1, "ikon Semua Game bukan logo ML");
+  assert(html.indexOf('placeholder="Cari produk atau kode..."') !== -1, "placeholder awal netral");
+  assert(html.indexOf('"Cari produk atau kode di " + judulForm') !== -1, "placeholder dinamis per halaman");
 });
 
 console.log("\nSelesai: " + lolos + " kelompok uji lolos" + (process.exitCode ? " — ADA KEGAGALAN" : " semua."));
