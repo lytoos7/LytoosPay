@@ -88,10 +88,13 @@ const KATEGORI_HP_ATAU_ID = ["ewallet", "voucher"];
  * Validasi nomor/ID tujuan per kategori.
  * Kembali { ok:Boolean, pesan:String, nomor:String(ternormalisasi) }.
  */
-function validasiNomorTujuan(nomor, kategori) {
+function validasiNomorTujuan(nomor, kategori, provider) {
   const mentah = String(nomor == null ? "" : nomor).trim();
   if (!mentah) return { ok: false, pesan: "Nomor / ID tujuan wajib diisi.", nomor: "" };
-  if (KATEGORI_HP.indexOf(kategori) !== -1) {
+  // DANA Bebas Nominal berkategori tagihan (alur pasca) tetapi tujuannya
+  // nomor HP: wajib validasi + normalisasi HP, bukan fallback alfanumerik.
+  if (KATEGORI_HP.indexOf(kategori) !== -1 || provider === "ewallet_bebas") {
+    if (/[A-Za-z]/.test(mentah)) return { ok: false, pesan: "Nomor HP tidak valid. Gunakan format 08xxxxxxxxxx (10-13 digit).", nomor: "" };
     const d = normalisasiNomor(mentah);
     if (!/^08\d{8,11}$/.test(d)) {
       return { ok: false, pesan: "Nomor HP tidak valid. Gunakan format 08xxxxxxxxxx (10-13 digit).", nomor: d };
@@ -109,9 +112,10 @@ function validasiNomorTujuan(nomor, kategori) {
     }
     return { ok: true, pesan: "", nomor: bersih };
   }
-  if (kategori === "token_pln") {
+  if (kategori === "token_pln" || kategori === "token_gas") {
+    if (/[A-Za-z]/.test(mentah)) return { ok: false, pesan: "Nomor meter / ID pelanggan harus angka saja.", nomor: "" };
     const d = mentah.replace(/[^\d]/g, "");
-    if (!/^\d{8,16}$/.test(d)) return { ok: false, pesan: "Nomor meter / ID pelanggan PLN harus 8-16 digit angka.", nomor: d };
+    if (!/^\d{8,16}$/.test(d)) return { ok: false, pesan: "Nomor meter / ID pelanggan harus 8-16 digit angka.", nomor: d };
     return { ok: true, pesan: "", nomor: d };
   }
   // Kategori lain (game, tagihan, emoney, hiburan, tv_berbayar, ...): ID alfanumerik wajar.

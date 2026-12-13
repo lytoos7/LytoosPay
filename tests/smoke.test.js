@@ -63,6 +63,19 @@ cek("validasi nomor per kategori", () => {
   assert.strictEqual(M.validasiNomorTujuan("", "pulsa").ok, false);
   assert.strictEqual(M.validasiNomorTujuan("123456789012", "token_pln").ok, true);
   assert.strictEqual(M.validasiNomorTujuan("123", "token_pln").ok, false);
+  assert.strictEqual(M.validasiNomorTujuan("123456789012", "token_gas").ok, true);
+  assert.strictEqual(M.validasiNomorTujuan("123", "token_gas").ok, false);
+  // Batas panjang nomor meter token gas: 7/17 ditolak, 8/16 diterima, huruf ditolak.
+  assert.strictEqual(M.validasiNomorTujuan("1234567", "token_gas").ok, false);
+  assert.strictEqual(M.validasiNomorTujuan("12345678", "token_gas").ok, true);
+  assert.strictEqual(M.validasiNomorTujuan("1234567890123456", "token_gas").ok, true);
+  assert.strictEqual(M.validasiNomorTujuan("12345678901234567", "token_gas").ok, false);
+  assert.strictEqual(M.validasiNomorTujuan("abc12345678", "token_gas").ok, false);
+  // DANA Bebas Nominal (tagihan/ewallet_bebas): nomor HP ternormalisasi, huruf ditolak.
+  assert.strictEqual(M.validasiNomorTujuan("+6281234567890", "tagihan", "ewallet_bebas").nomor, "081234567890");
+  assert.strictEqual(M.validasiNomorTujuan("0812-3456-7890", "tagihan", "ewallet_bebas").nomor, "081234567890");
+  assert.strictEqual(M.validasiNomorTujuan("0812abc3456789", "tagihan", "ewallet_bebas").ok, false);
+  assert.strictEqual(M.validasiNomorTujuan("123456789012", "tagihan", "pdam").ok, true);
   assert.strictEqual(M.validasiNomorTujuan("userML123", "game").ok, true);
   assert.strictEqual(M.validasiNomorTujuan("ab", "game").ok, false);
 });

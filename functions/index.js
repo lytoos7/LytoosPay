@@ -302,7 +302,7 @@ async function aksiOrder(uid, data) {
     gagal("invalid-argument", "Produk tagihan bersifat pascabayar — gunakan cekTagihan lalu bayarTagihan.");
   }
 
-  const valid = M.validasiNomorTujuan(data.tujuan, produk.kategori);
+  const valid = M.validasiNomorTujuan(data.tujuan, produk.kategori, produk.provider);
   if (!valid.ok) gagal("invalid-argument", valid.pesan);
   const tujuan = valid.nomor;
 
@@ -385,7 +385,7 @@ async function aksiCekTagihan(uid, data) {
   if (produk.aktif === false) gagal("failed-precondition", "Produk sedang nonaktif. Pilih produk lain.");
   if (produk.kategori !== "tagihan") gagal("invalid-argument", "Produk ini bukan tagihan pascabayar.");
 
-  const valid = M.validasiNomorTujuan(data.tujuan, "tagihan");
+  const valid = M.validasiNomorTujuan(data.tujuan, "tagihan", produk.provider);
   if (!valid.ok) gagal("invalid-argument", valid.pesan);
   const tujuan = valid.nomor;
 
