@@ -1092,10 +1092,10 @@ const LP_TOKEN_ABAI = { paket: 1, hari: 1, bulan: 1, tahun: 1, dan: 1, untuk: 1,
 // ada angka dan paling banyak dua kata huruf, tanpa kata paket/durasi.
 function produkSaldoNominal(nama) {
   const t = normalisasiTeksCari(nama);
-  if (/\b(paket|hari|bulan|tahun|gb|mb|menit|jam|diamond|pass|membership)\b/.test(t)) return false;
+  if (/\b(paket|hari|bulan|tahun|gb|mb|menit|jam|diamond|pass|membership|uc|dm|koin|coin|token|hr|bln|thn|sms|kb|voucher)\b/.test(t)) return false;
   // Satuan yang menempel pada angka ("10GB", "30hari", "100menit") adalah
   // paket/durasi, bukan saldo nominal polos.
-  if (/\d(gb|mb|hari|bulan|tahun|menit|jam|diamond)\b/.test(t)) return false;
+  if (/\d(gb|mb|hari|bulan|tahun|menit|jam|diamond|uc|dm|koin|coin|token|hr|bln|thn|sms|kb|voucher)\b/.test(t)) return false;
   const kata = t.split(" ").filter(function (x) { return /[a-z]/.test(x); });
   return /\d/.test(t) && kata.length <= 2;
 }
@@ -1158,7 +1158,7 @@ function buatKelompokProduk(daftarNama) {
    ini hanya label tampil. Produk sama selalu berkode sama di semua
    sesi/perangkat karena hash-nya stabil (FNV-1a atas SKU). */
 const LP_AWALAN_KODE = {
-  ml: "MLBB", ff: "FF", pubgm: "PUBGM", magicchess: "MC", hok: "HOK",
+  ml: "MLBB", ff: "FF", pubgm: "PUBGM", magicchess: "MC", hok: "HOK", efootball: "EFB",
   dana: "DANA", ovo: "OVO", gopay: "GOPAY", shopeepay: "SPAY",
   linkaja: "LINKAJA", isaku: "ISAKU", ewallet_bebas: "DANA",
   kvision: "KVSN", nexmedia: "NEX", transvision: "TRANS", matrix: "MATRIX",
@@ -1217,6 +1217,22 @@ function saringIndeksProduk(daftarNama, query, kelompokId, daftarKode) {
   }
   return hasil;
 }
+// Escape teks sebelum masuk innerHTML (nama produk, pencarian, dll).
+// Di blok murni supaya teruji langsung tanpa mengiris format berkas.
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+// Urutan daftar produk: harga jual naik, seri dipecah SKU supaya urutan
+// (dan kode tampil hasil geser tabrakan) deterministik antar-muatan.
+function bandingProduk(a, b) {
+  const selisih = (Number(a && a.hargaJual) || 0) - (Number(b && b.hargaJual) || 0);
+  if (selisih !== 0) return selisih;
+  const sa = String((a && a.sku) || "");
+  const sb = String((b && b.sku) || "");
+  return sa < sb ? -1 : sa > sb ? 1 : 0;
+}
 /* LP_PURE_END */
 </script>
 
@@ -1240,7 +1256,6 @@ function saringIndeksProduk(daftarNama, query, kelompokId, daftarKode) {
     const LP_KATEGORI = ["pulsa", "internet", "telpon", "sms", "ewallet", "tv_berbayar", "token_pln", "token_gas", "masa_aktif", "info_kartu", "voucher", "perdana", "game", "tagihan", "emoney", "hiburan"];
     const LP_NAMA_KATEGORI = { pulsa: "Pulsa", internet: "Paket Data", telpon: "Paket Telpon", sms: "Paket SMS", ewallet: "E-Wallet", tv_berbayar: "TV Berbayar", token_pln: "Token PLN", token_gas: "Token Gas", masa_aktif: "Masa Aktif", info_kartu: "Info Kartu", voucher: "Voucher", perdana: "Perdana", game: "Voucher Game", tagihan: "Tagihan", emoney: "E-Money", hiburan: "Hiburan" };
 
-    function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
     function tglDariDoc(d) {
         const t = d && d.dibuatPada;
         if (!t) return new Date();
@@ -1941,7 +1956,7 @@ function saringIndeksProduk(daftarNama, query, kelompokId, daftarKode) {
                   listProduk.push(pData);
               });
               if (listProduk.length === 0) { window._produkSaatIni = []; container.innerHTML = "<div class='keadaan-kosong' style='grid-column:1/3;'><i class='fa-solid fa-box-open'></i>Produk kosong di kategori ini.</div>"; return; }
-              listProduk.sort((a, b) => a.hargaJual - b.hargaJual);
+              listProduk.sort(bandingProduk);
               // Kode tampil dihitung sekali untuk daftar utuh (tabrakan
               // digeser di sini) supaya kode produk tidak berubah-ubah
               // saat daftar disaring pencarian/chip.

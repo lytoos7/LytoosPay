@@ -23,7 +23,7 @@ const awal = html.indexOf("/* LP_PURE_START");
 const akhir = html.indexOf("/* LP_PURE_END */");
 assert(awal !== -1 && akhir !== -1, "Penanda LP_PURE tidak ditemukan di index.html");
 const kodeKlien = html.slice(awal, akhir);
-const K = new Function(kodeKlien + "\nreturn { formatRupiah, hitungHargaJual, normalisasiNomor, deteksiOperator, validasiNomorTujuan, cocokPencarianProduk, cocokFrasaKamus, produkSaldoNominal, produkMasukKelompok, buatKelompokProduk, saringIndeksProduk, kodeTampil, kodeTampilDaftar };")();
+const K = new Function(kodeKlien + "\nreturn { formatRupiah, hitungHargaJual, normalisasiNomor, deteksiOperator, validasiNomorTujuan, cocokPencarianProduk, cocokFrasaKamus, produkSaldoNominal, produkMasukKelompok, buatKelompokProduk, saringIndeksProduk, kodeTampil, kodeTampilDaftar, esc, bandingProduk };")();
 
 console.log("== lib-murni (server) ==");
 cek("formatRupiah dasar", () => {
@@ -399,6 +399,11 @@ cek("saldo nominal: satuan menempel angka bukan saldo polos", () => {
   assert.strictEqual(K.produkSaldoNominal("Telkomsel 30hari"), false);
   assert.strictEqual(K.produkSaldoNominal("XL 100menit"), false);
   assert.strictEqual(K.produkSaldoNominal("Indosat 5 GB"), false);
+  // Satuan game/durasi singkat (audit konfirmasi n1), pisah maupun menempel:
+  ["PUBG Mobile 60 UC", "PUBG60UC", "Free Fire 70 DM", "HOK 80 Token",
+   "eFootball 100 Koin", "Magic Chess 50 Coin", "Paket 30hr", "Paket 1bln",
+   "Paket 1thn", "Tri 100 SMS", "Axis 500KB", "Voucher 10.000"].forEach((n) =>
+    assert.strictEqual(K.produkSaldoNominal(n), false, n + " bukan saldo polos"));
   assert.strictEqual(K.produkSaldoNominal("K-VISION 5.000"), true, "nominal polos tetap saldo");
   assert.strictEqual(K.produkSaldoNominal("DANA 50.000"), true);
 });
@@ -450,6 +455,7 @@ cek("kode tampil: awalan per layanan + 5 digit, mis. MLBBxxxxx", () => {
     [{ provider: "pubgm", kategori: "game", sku: "PUBG60" }, "PUBGM"],
     [{ provider: "magicchess", kategori: "game", sku: "MC1" }, "MC"],
     [{ provider: "hok", kategori: "game", sku: "HOK1" }, "HOK"],
+    [{ provider: "efootball", kategori: "game", sku: "EFB1" }, "EFB"],
     [{ provider: "dana", kategori: "ewallet", sku: "DANA50" }, "DANA"],
     [{ provider: "ewallet_bebas", kategori: "tagihan", sku: "post123" }, "DANA"],
     [{ provider: "ovo", kategori: "ewallet", sku: "OVO50" }, "OVO"],
@@ -528,15 +534,25 @@ cek("kartu pelanggan menampilkan Kode tampil, admin tetap SKU asli", () => {
   assert(html.indexOf("SKU (kode Digiflazz)") !== -1, "admin tetap melihat SKU asli");
 });
 
-cek("esc(): semua karakter HTML berbahaya ter-escape", () => {
-  const awalEsc = html.indexOf("function esc(s)");
-  assert(awalEsc !== -1, "fungsi esc harus ada");
-  const esc = new Function(html.slice(awalEsc, html.indexOf("\n", awalEsc)) + "\nreturn esc;")();
+cek("esc(): semua karakter HTML berbahaya ter-escape (dari blok LP_PURE)", () => {
+  const esc = K.esc;
+  assert.strictEqual(typeof esc, "function", "esc harus diekspor blok LP_PURE");
   assert.strictEqual(esc('<script>alert("x")</script>'), "&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;");
   assert.strictEqual(esc("a & b 'c'"), "a &amp; b &#39;c&#39;");
   assert.strictEqual(esc(null), "");
   assert.strictEqual(esc(undefined), "");
   assert.strictEqual(esc(123), "123");
+});
+cek("urut produk: harga naik, seri dipecah SKU (deterministik)", () => {
+  const daftar = [
+    { sku: "B2", hargaJual: 10000 }, { sku: "A1", hargaJual: 10000 },
+    { sku: "C3", hargaJual: 5000 }, { sku: "A0", hargaJual: 10000 }
+  ];
+  assert.deepStrictEqual(daftar.slice().sort(K.bandingProduk).map((p) => p.sku),
+    ["C3", "A0", "A1", "B2"]);
+  assert.deepStrictEqual(daftar.slice().reverse().sort(K.bandingProduk).map((p) => p.sku),
+    ["C3", "A0", "A1", "B2"], "urutan awal tidak memengaruhi hasil");
+  assert(html.indexOf("listProduk.sort(bandingProduk)") !== -1, "daftar produk memakai pembanding ini");
 });
 cek("muat daftar: token urut permintaan, hasil lama diabaikan", () => {
   assert(html.indexOf("const token = ++_tokenMuatProduk;") !== -1);
